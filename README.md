@@ -66,7 +66,30 @@ Powerlifting Log 是一個單頁式健力訓練紀錄工具，適合用來管理
 - `Secondary Prescription`
 - `Accessories / Notes`
 
+選填的結構化欄位（有填就以欄位為準，沒填則從文字處方解析）：
+
+- `Top Reps`、`Top RPE`
+- `Backoff Sets Min`、`Backoff Sets Max`、`Backoff Reps`、`Backoff RPE`
+- `Backoff RPE Cap`：退階組同重量逐組做，做到這個 RPE 就收組。沒有這欄時，會從 `Back-off Plan` 的文字讀出，例如「達 @7 即停」、`stop at @7`、`(stop if any set >6.5)`、`(cap last set ≤7)`。
+- `Fatigue Target Pct`：課表自己的疲勞下降上限（%）。
+
+其他規則：
+
+- 第一列是欄位名稱；第二列若是中文對照（Week 欄不是數字）會自動跳過。欄位名稱也可以直接用中文（週、日、主項、頂組、回降處方、副項、當日提示……）。
+- `Accessories / Notes` 可以列輔助動作（用分號分隔，如 `RDL 2–3×6–8; row 3×8–12`，會顯示成輔助卡片），也可以直接寫當日提示文字（會顯示在「今日」頁的當日提示）。
+- 匯入前會先確認才取代現有課表；檔案裡找不到可用列時，現有課表不會被動到。
+- `備份課表` 匯出的檔案包含上述所有欄位，可以原樣匯回。
+
 App 內的 `Download Program Template` 會產生範本檔。
+
+## 照課表記錄
+
+- 選好週次與訓練日後，「下一步」按鈕會直接顯示課表的下一組（頂組 → 退階組 → 副項），打開記錄表單時動作、組別、次數、RPE、變化式與建議重量都已帶入，只要改實際重量與 RPE。
+- 退階組的建議重量來自當天頂組；頂組的參考重量來自最近一次同變化式的 e1RM；副項會帶入上次同一個動作的重量。
+- 課表有 RPE 上限時，退階組到該 RPE 就算完成；做完最低組數後直接改記副項也算完成。
+- 副項與輔助組（Secondary / Accessory）不會算進比賽動作的 e1RM 趨勢與最佳紀錄。
+- 重新打開 App 時會停在「上次記錄的下一堂」；當天已經有紀錄則停在同一堂。之後手動改週次/訓練日不會被蓋掉。
+- 「課表」頁的課表總覽列出整份課表，點任一天可直接在「今日」打開。
 
 ## 資料儲存
 
@@ -108,13 +131,19 @@ App 會自動使用內建的預設 Firebase Realtime Database。`Setup` 頁面�
 
 ## 測試
 
-可用 Node 跑核心規則引擎 smoke test：
+可用 Node 跑 smoke test（不需要安裝套件，也不會連到 Firebase）：
 
 ```bash
 node tests/rts-engine-smoke.js
+node tests/program-flow-smoke.js
+node tests/app-ui-smoke.js
+node tests/video-analysis-engine-smoke.js
 ```
 
-這會檢查 RPE/e1RM、四捨五入、8 週 RTS v2 plan generation、pivot week、protocol selection、stress index、TTP/response profile、readiness downshift 與疼痛紅旗規則。
+- `rts-engine-smoke.js`：RPE/e1RM、四捨五入、8 週 RTS v2 plan generation、pivot week、protocol selection、stress index、TTP/response profile、readiness downshift 與疼痛紅旗規則。
+- `program-flow-smoke.js`：匯入欄位對應、RPE 上限停止規則、「下一組」流程、副項不計入比賽 e1RM、續練、當日提示與輔助動作的區分、課表備份來回不掉欄位。
+- `app-ui-smoke.js`：主題、進度、日期、紀錄中心、重複儲存防護、組序重排與疲勞重算。
+- `tests/functions-ai-video-smoke.js` 需要先在 `functions/` 執行 `npm ci`。
 
 ## 目前狀態
 

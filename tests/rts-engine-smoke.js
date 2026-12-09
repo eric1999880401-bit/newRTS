@@ -57,15 +57,22 @@ assert.strictEqual(api.getPercent1RM(1, 10), 1);
 assert(Math.abs(api.calcE1RM(180, 1, 8) - 195.2277) < 0.01);
 assert.strictEqual(api.roundToIncrement(142.4, 2.5), 142.5);
 
+// The response profile only looks at the last 210 days, so the fixture is dated relative to
+// today. (With calendar dates written in, this test started failing once they aged out.)
+const daysAgo = (days) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
 const user = api.createUserProfile("qa", "QA");
 user.logs = [
-  { date: "2026-04-01", lift: "Squat", setType: "Top", reps: 1, weight: 189, rpe: 8, e1rm: 205 },
-  { date: "2026-04-08", lift: "Squat", setType: "Top", reps: 1, weight: 190, rpe: 8, e1rm: 206 },
-  { date: "2026-04-15", lift: "Squat", setType: "Top", reps: 1, weight: 191, rpe: 8, e1rm: 207 },
-  { date: "2026-04-22", lift: "Squat", setType: "Top", reps: 1, weight: 185, rpe: 9, e1rm: 201, fatiguePct: 6.5 },
-  { date: "2026-04-29", lift: "Squat", setType: "Top", reps: 1, weight: 184, rpe: 9.5, e1rm: 200, fatiguePct: 7, generalNotes: "missed last backoff" },
-  { date: "2026-05-06", lift: "Squat", setType: "Top", reps: 1, weight: 182, rpe: 9, e1rm: 198, fatiguePct: 6.5 },
-  { date: "2026-05-03", lift: "Bench", setType: "Top", reps: 1, weight: 110, rpe: 8, e1rm: api.calcE1RM(110, 1, 8) }
+  { date: daysAgo(42), lift: "Squat", setType: "Top", reps: 1, weight: 189, rpe: 8, e1rm: 205 },
+  { date: daysAgo(35), lift: "Squat", setType: "Top", reps: 1, weight: 190, rpe: 8, e1rm: 206 },
+  { date: daysAgo(28), lift: "Squat", setType: "Top", reps: 1, weight: 191, rpe: 8, e1rm: 207 },
+  { date: daysAgo(21), lift: "Squat", setType: "Top", reps: 1, weight: 185, rpe: 9, e1rm: 201, fatiguePct: 6.5 },
+  { date: daysAgo(14), lift: "Squat", setType: "Top", reps: 1, weight: 184, rpe: 9.5, e1rm: 200, fatiguePct: 7, generalNotes: "missed last backoff" },
+  { date: daysAgo(7), lift: "Squat", setType: "Top", reps: 1, weight: 182, rpe: 9, e1rm: 198, fatiguePct: 6.5 },
+  { date: daysAgo(10), lift: "Bench", setType: "Top", reps: 1, weight: 110, rpe: 8, e1rm: api.calcE1RM(110, 1, 8) }
 ];
 
 const plan = api.generateRTSPlan({

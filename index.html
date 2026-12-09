@@ -6015,25 +6015,25 @@
   <div id="editModal" class="modal-backdrop">
     <div class="panel modal-card">
       <div class="row" style="margin-bottom:14px">
-        <h2>Edit Log Entry</h2>
+        <h2 data-i18n="editLogTitle">編輯這一組</h2>
         <div class="spacer"></div>
-        <button type="button" onclick="closeEditModal()">Close</button>
+        <button type="button" onclick="closeEditModal()" data-i18n="editLogClose">關閉</button>
       </div>
       <div class="grid grid-4">
         <div class="field">
-          <label>Date</label>
+          <label for="editLogDate" data-i18n="editLogDate">日期</label>
           <input id="editLogDate" type="date" />
         </div>
         <div class="field">
-          <label>Week #</label>
+          <label for="editLogWeek" data-i18n="editLogWeek">週次</label>
           <input id="editLogWeek" type="number" min="1" max="52" />
         </div>
         <div class="field">
-          <label>Day</label>
+          <label for="editLogDay" data-i18n="editLogDay">訓練日</label>
           <input id="editLogDay" type="number" min="1" max="7" />
         </div>
         <div class="field">
-          <label>Lift</label>
+          <label for="editLogLift" data-i18n="editLogLift">動作</label>
           <select id="editLogLift">
             <option>Squat</option>
             <option>Bench</option>
@@ -6041,7 +6041,7 @@
           </select>
         </div>
         <div class="field">
-          <label>Variation</label>
+          <label for="editLogVariation" data-i18n="editLogVariation">變化式</label>
           <select id="editLogVariation" onchange="document.getElementById('editVariationOtherWrap').style.display=this.value==='Other'?'block':'none'">
             <option>Competition</option>
             <option>Paused</option>
@@ -6057,11 +6057,11 @@
           </select>
         </div>
         <div class="field" id="editVariationOtherWrap" style="display:none">
-          <label>Custom variation</label>
+          <label for="editLogVariationOther" data-i18n="editLogVariationOther">自訂變化式</label>
           <input id="editLogVariationOther" type="text" />
         </div>
         <div class="field">
-          <label>Set type</label>
+          <label for="editLogSetType" data-i18n="editLogSetType">組別</label>
           <select id="editLogSetType">
             <option>Warm up</option>
             <option>Top</option>
@@ -6073,32 +6073,32 @@
           </select>
         </div>
         <div class="field">
-          <label>Reps</label>
+          <label for="editLogReps" data-i18n="editLogReps">次數</label>
           <input id="editLogReps" type="number" min="1" max="20" />
         </div>
         <div class="field">
-          <label>Weight (kg)</label>
+          <label for="editLogWeight" data-i18n="editLogWeight">重量 (kg)</label>
           <input id="editLogWeight" type="number" step="0.1" min="0" />
         </div>
         <div class="field">
-          <label>RPE</label>
+          <label for="editLogRpe">RPE</label>
           <input id="editLogRpe" type="number" step="0.5" min="5" max="10" />
         </div>
       </div>
       <div class="grid grid-2" style="margin-top:12px">
         <div class="field">
-          <label>Technique notes</label>
+          <label for="editLogTechNotes" data-i18n="editLogTechNotes">技術備註</label>
           <textarea id="editLogTechNotes"></textarea>
         </div>
         <div class="field">
-          <label>General notes</label>
+          <label for="editLogGeneralNotes" data-i18n="editLogGeneralNotes">一般備註</label>
           <textarea id="editLogGeneralNotes"></textarea>
         </div>
       </div>
       <div class="row" style="margin-top:14px">
         <div class="spacer"></div>
-        <button type="button" onclick="closeEditModal()">Cancel</button>
-        <button class="primary" type="button" onclick="saveEditLog()">Save changes</button>
+        <button type="button" onclick="closeEditModal()" data-i18n="editLogCancel">取消</button>
+        <button class="primary" type="button" onclick="saveEditLog()" data-i18n="editLogSave">儲存修改</button>
       </div>
     </div>
   </div>
@@ -6176,6 +6176,7 @@
         videoAnalyses: [],
         personalCalibration: null,
         program,
+        programStartedAt: "",
         logs: []
       };
     }
@@ -6198,6 +6199,7 @@
         videoAnalyses: normalizeArray(source.videoAnalyses, fallback.videoAnalyses),
         archivedCycles: normalizeArray(source.archivedCycles, fallback.archivedCycles),
         personalCalibration: source.personalCalibration || fallback.personalCalibration || null,
+        programStartedAt: String(source.programStartedAt || fallback.programStartedAt || ""),
         program: normalizeArray(source.program, fallback.program),
         logs: normalizeArray(source.logs, fallback.logs)
       };
@@ -6525,6 +6527,7 @@
           personalCalibration: computePersonalCalibration(user),
           generatedPlans: user.generatedPlans || [],
           activeGeneratedPlanId: user.activeGeneratedPlanId || "",
+          programStartedAt: user.programStartedAt || "",
           archivedCycles: user.archivedCycles || []
         };
         scoped.programs[athleteId] = {
@@ -6558,6 +6561,7 @@
         profile.generatedPlans = normalizeArray(athlete.generatedPlans, []);
         profile.activeGeneratedPlanId = String(athlete.activeGeneratedPlanId || "");
         profile.archivedCycles = normalizeArray(athlete.archivedCycles, []);
+        profile.programStartedAt = String(athlete.programStartedAt || "");
         profile.program = collectionValues(scopedData?.programs?.[athleteId]?.rows);
         profile.logs = collectionValues(scopedData?.logs).filter((row) => row.athleteId === athleteId || row.legacyAthleteId === athleteId);
         profile.readinessChecks = collectionValues(scopedData?.readinessChecks).filter((row) => row.athleteId === athleteId || row.legacyAthleteId === athleteId);
@@ -8296,6 +8300,20 @@
       paidLockMessage: "{feature} 需要會員權限。你仍可查看與匯出既有資料。"
     });
 
+    // The set-edit dialog used to be English only.
+    Object.assign(UI_TEXT.en, {
+      editLogTitle: "Edit set", editLogClose: "Close", editLogDate: "Date", editLogWeek: "Week", editLogDay: "Training day",
+      editLogLift: "Lift", editLogVariation: "Variation", editLogVariationOther: "Custom variation", editLogSetType: "Set type",
+      editLogReps: "Reps", editLogWeight: "Weight (kg)", editLogTechNotes: "Technique notes", editLogGeneralNotes: "General notes",
+      editLogCancel: "Cancel", editLogSave: "Save changes"
+    });
+    Object.assign(UI_TEXT.zh, {
+      editLogTitle: "編輯這一組", editLogClose: "關閉", editLogDate: "日期", editLogWeek: "週次", editLogDay: "訓練日",
+      editLogLift: "動作", editLogVariation: "變化式", editLogVariationOther: "自訂變化式", editLogSetType: "組別",
+      editLogReps: "次數", editLogWeight: "重量 (kg)", editLogTechNotes: "技術備註", editLogGeneralNotes: "一般備註",
+      editLogCancel: "取消", editLogSave: "儲存修改"
+    });
+
     function currentLanguage() {
       return state.uiLanguage === "zh" ? "zh" : "en";
     }
@@ -8448,7 +8466,6 @@
         "#usePlanForLogBtn": "usePlanForToday",
         "#todayCompletionRing small": "todayCompletion",
         "#todayNextActionLabel": "todayNextActionLabel",
-        "#openQuickLogSheetBtn": "todayNextActionButton",
         "#mobileQuickLogFab .mobile-fab-text": "quickLogButton",
         "#mobileQuickLogFab .mobile-fab-hint": "mobileFabHint",
         "#mobilePocketPlanBtn span": "missionPocketLabel",
@@ -8575,7 +8592,18 @@
       "backoff reps": "backoffReps", "backoffreps": "backoffReps", "backoff rpe": "backoffRpe", "backoffrpe": "backoffRpe",
       "backoff sets min": "backoffSetsMin", "backoffsetsmin": "backoffSetsMin", "backoff sets max": "backoffSetsMax", "backoffsetsmax": "backoffSetsMax",
       "prescription summary": "prescriptionSummary", "prescriptionsummary": "prescriptionSummary",
-      "ttp": "ttpTarget", "ttp target": "ttpTarget", "ttptarget": "ttpTarget", "response signal": "responseSignal", "responsesignal": "responseSignal"
+      "prescription summary zh": "prescriptionSummaryZh", "prescriptionsummaryzh": "prescriptionSummaryZh",
+      "ttp": "ttpTarget", "ttp target": "ttpTarget", "ttptarget": "ttpTarget", "response signal": "responseSignal", "responsesignal": "responseSignal",
+      // Stop rule for repeat back-off sets: end the back-offs once a set reaches this RPE.
+      "backoff rpe cap": "backoffRpeCap", "backoffrpecap": "backoffRpeCap", "back-off rpe cap": "backoffRpeCap", "backoff stop rpe": "backoffRpeCap", "backoff cap rpe": "backoffRpeCap",
+      "回降 rpe 上限": "backoffRpeCap", "回降上限 rpe": "backoffRpeCap", "退階 rpe 上限": "backoffRpeCap", "回降收組 rpe": "backoffRpeCap",
+      "top sets": "topSets", "topsets": "topSets",
+      // Column names written by "Export all" (no spaces) so an exported program sheet can be re-imported.
+      "backoffplan": "backoffPlan", "secondarylift": "secondaryLift", "secondaryprescription": "secondaryPrescription", "accessoriesnotes": "accessoriesNotes", "rulenotes": "ruleNotes",
+      // Chinese labels used by top-single + back-off ("回降") sheets.
+      "訓練重點": "focus", "頂組": "topSetTarget", "回降處方": "backoffPlan", "回降計畫": "backoffPlan", "當日提示": "accessoriesNotes", "提示": "accessoriesNotes",
+      "頂組次數": "topReps", "頂組 rpe": "topRpe", "回降最低組數": "backoffSetsMin", "回降最多組數": "backoffSetsMax",
+      "回降次數": "backoffReps", "回降起始 rpe": "backoffRpe", "回降 rpe": "backoffRpe", "退階次數": "backoffReps", "退階 rpe": "backoffRpe"
     };
 
     function normalizeProgramRow(row) {
@@ -8599,7 +8627,11 @@
       const week = Number(result.week);
       const day = Number(result.day);
       if (!week || !day) return null;
+      const rpeCap = Number(result.backoffRpeCap);
+      const topSets = Number(result.topSets);
       return {
+        // Only present when the file gives a number: a blank "" here would read as "0 top sets".
+        ...(result.topSets !== undefined && result.topSets !== "" && Number.isFinite(topSets) ? { topSets } : {}),
         week,
         phase: String(result.phase || ""),
         day,
@@ -8624,7 +8656,9 @@
         backoffSetsMax: result.backoffSetsMax !== undefined ? Number(result.backoffSetsMax) || "" : "",
         backoffReps: result.backoffReps !== undefined ? Number(result.backoffReps) || "" : "",
         backoffRpe: String(result.backoffRpe || ""),
+        backoffRpeCap: Number.isFinite(rpeCap) && rpeCap >= 5 && rpeCap <= 10 ? String(rpeCap) : "",
         prescriptionSummary: String(result.prescriptionSummary || ""),
+        prescriptionSummaryZh: String(result.prescriptionSummaryZh || ""),
         ttpTarget: result.ttpTarget !== undefined ? Number(result.ttpTarget) || "" : "",
         responseSignal: String(result.responseSignal || ""),
         ruleNotes: String(result.ruleNotes || "").split("|").map((item) => item.trim()).filter(Boolean)
@@ -8724,8 +8758,15 @@
       const rpeSuggestedWeight = baseE1RM && suggestedPct ? roundToIncrement(baseE1RM * suggestedPct, user.roundingKg) : null;
       const dropReferenceWeight = referenceTop?.weight || (setType === "Top" ? weight : null);
       const dropSuggestion = getBackoffLoadDropSuggestion(dropReferenceWeight, selectedPlanRow, user.roundingKg);
-      const suggestedWeight = dropSuggestion?.weight || rpeSuggestedWeight;
-      const suggestedWeightSource = dropSuggestion ? "loadDrop" : (rpeSuggestedWeight ? "rpeTable" : null);
+      // The back-off prescription belongs to the main lift; it says nothing about secondary or accessory sets.
+      const isVariationWork = !countsTowardLiftE1rm({ setType });
+      // A day whose plan has no back-off (taper, test day) gets no back-off suggestion either,
+      // unless the lifter sets back-off targets by hand.
+      const noPlannedBackoff = Boolean(selectedPlanRow) && !planBackoffTarget.plan && planSaysNoBackoff(selectedPlanRow) && !manualBackoffTargetOverride;
+      const withoutSuggestion = isVariationWork || noPlannedBackoff;
+      const suggestedWeight = withoutSuggestion ? null : (dropSuggestion?.weight || rpeSuggestedWeight);
+      const suggestedWeightSource = withoutSuggestion ? null : (dropSuggestion ? "loadDrop" : (rpeSuggestedWeight ? "rpeTable" : null));
+      const backoffRpeCap = setType === "Back off" ? (planBackoffTarget.plan?.backoffRpeCap || null) : null;
 
       let fatiguePct = null;
       if (referenceTop?.e1rm && e1rm) {
@@ -8739,6 +8780,12 @@
         fatiguePct,
         targetReps,
         targetRpe,
+        setType,
+        rpe,
+        isVariationWork,
+        noPlannedBackoff,
+        backoffRpeCap,
+        rpeCapReached: Boolean(backoffRpeCap && rpe >= backoffRpeCap),
         suggestedWeight,
         suggestedWeightSource,
         rpeSuggestedWeight,
@@ -8948,7 +8995,7 @@
 
     function getBestE1RMByLift(user, days = 90) {
       const best = { Squat: null, Bench: null, Deadlift: null };
-      getRecentLogs(user, days).forEach((row) => {
+      getRecentLogs(user, days).filter(countsTowardLiftE1rm).forEach((row) => {
         const family = liftFamily(row.lift);
         if (!best[family] || Number(row.e1rm) > Number(best[family].e1rm)) {
           best[family] = row;
@@ -8961,7 +9008,7 @@
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - days);
       const grouped = new Map();
-      getAllTrainingLogs(user, { includeArchived }).forEach((row) => {
+      getAllTrainingLogs(user, { includeArchived }).filter(countsTowardLiftE1rm).forEach((row) => {
         const date = parseDateValue(row.date);
         const e1rm = Number(row.e1rm);
         const family = liftFamily(row.lift);
@@ -9017,6 +9064,44 @@
       };
     }
 
+    // Where training left off in the active program: today's session if sets are already
+    // logged today, otherwise the session after the last one logged.
+    function getResumeTrainingDay(user = getActiveUser(), today = todayString()) {
+      const rows = [...(user.program || [])]
+        .filter((row) => Number(row.week) && Number(row.day))
+        .sort((a, b) => Number(a.week) - Number(b.week) || Number(a.day) - Number(b.day));
+      if (!rows.length) return null;
+      const startedAt = String(user.programStartedAt || "");
+      const logs = (user.logs || []).filter((log) => Number(log.week) && Number(log.day) && log.date && (!startedAt || String(log.date) >= startedAt));
+      if (!logs.length) return { week: Number(rows[0].week), day: Number(rows[0].day) };
+      const lastDate = logs.reduce((max, log) => (String(log.date) > max ? String(log.date) : max), "");
+      const last = logs
+        .filter((log) => String(log.date) === lastDate)
+        .reduce((best, log) => {
+          const week = Number(log.week);
+          const day = Number(log.day);
+          return !best || week > best.week || (week === best.week && day > best.day) ? { week, day } : best;
+        }, null);
+      const inProgram = rows.some((row) => Number(row.week) === last.week && Number(row.day) === last.day);
+      if (lastDate === today && inProgram) return last;
+      const next = rows.find((row) => Number(row.week) > last.week || (Number(row.week) === last.week && Number(row.day) > last.day));
+      const target = next || rows[rows.length - 1];
+      return { week: Number(target.week), day: Number(target.day) };
+    }
+
+    // Runs once per loaded athlete/program, so a week or day picked by hand afterwards is left alone.
+    let resumeAppliedKey = "";
+    function maybeResumeTrainingDay() {
+      const user = getActiveUser();
+      const key = [fbRef ? "cloud" : "local", state.activeUserId, user.programStartedAt || "", (user.program || []).length].join("|");
+      if (key === resumeAppliedKey) return;
+      resumeAppliedKey = key;
+      const target = getResumeTrainingDay(user);
+      if (!target) return;
+      selectTrainingDay(target.week, target.day);
+      renderSessionLog();
+    }
+
     function getTodayScheduleRow() {
       const user = getActiveUser();
       const { week, day } = getSelectedWeekDay();
@@ -9026,13 +9111,22 @@
     }
 
     function getPlannedSetEstimate(row) {
-      if (!row) return { topSets: 0, topReps: 0, backoffSets: 0, backoffReps: 0 };
+      if (!row) return { topSets: 0, topReps: 0, backoffSets: 0, backoffSetsMin: 0, backoffReps: 0 };
       const structured = getStructuredPrescription(row);
       const topSets = Number(structured.topSets) || 1;
       const topReps = Number(structured.topReps) || 1;
       const backoffSets = Number(structured.backoffSetsMax) || 0;
+      const backoffSetsMin = Math.min(backoffSets, Number(structured.backoffSetsMin) || backoffSets);
       const backoffReps = Number(structured.backoffReps) || Number(document.getElementById("targetReps")?.value) || 5;
-      return { topSets, topReps, backoffSets, backoffReps };
+      return { topSets, topReps, backoffSets, backoffSetsMin, backoffReps };
+    }
+
+    // Free-text notes on a plan row ("當日提示"). A row that lists accessory exercises
+    // ("RDL 2-3x6-8; row 3x8-12") has no cue text; those render as accessory cards instead.
+    function getPlanCueText(row) {
+      const raw = String(row?.accessoriesNotes || "").trim();
+      if (!raw) return "";
+      return parseAccessoryItems(raw).some((item) => item.sets && item.reps) ? "" : raw;
     }
 
     function renderTodayCommandCenter() {
@@ -9047,8 +9141,11 @@
       const progress = window.AppUI.mainLiftProgress(rows, {
         date, week, day, family: liftFamily(row?.mainLift), topSets: estimate.topSets, backoffSets: estimate.backoffSets
       });
-      const plannedSets = progress.planned;
-      const completion = progress.percent;
+      // Stopping at the RPE cap, or moving on after the minimum sets, finishes the main lift early.
+      const planProgress = row ? getPlanProgress(row, user, { date, week, day }) : null;
+      const mainDoneEarly = Boolean(planProgress?.mainDone && progress.done < progress.planned);
+      const plannedSets = mainDoneEarly ? progress.done : progress.planned;
+      const completion = mainDoneEarly ? 100 : progress.percent;
       const metrics = computeCurrentMetrics();
       const bestToday = rows
         .filter((item) => Number.isFinite(Number(item.e1rm)))
@@ -9084,7 +9181,11 @@
       if (title) title.textContent = row ? (zh ? `第 ${week} 週 · 第 ${day} 天` : `Week ${week} · Day ${day}`) : (zh ? "自由訓練" : "Free training");
       const subtitle = document.getElementById("todayMissionSubtitle");
       if (subtitle) subtitle.textContent = row
-        ? (zh ? `主項工作組 ${progress.done} / ${plannedSets} 組完成` : `Main lift: ${progress.done} / ${plannedSets} working sets`)
+        ? (mainDoneEarly
+          ? (zh
+            ? `主項完成 · 共 ${progress.done} 組${planProgress.capReached ? `（到 RPE ${compactDecimal(planProgress.cap)} 收組）` : ""}`
+            : `Main lift done · ${progress.done} sets${planProgress.capReached ? ` (stopped at RPE ${compactDecimal(planProgress.cap)})` : ""}`)
+          : (zh ? `主項工作組 ${progress.done} / ${plannedSets} 組完成` : `Main lift: ${progress.done} / ${plannedSets} working sets`))
         : (zh ? "這一天沒有安排課表，可直接記錄訓練。" : "No scheduled session. You can still log your training.");
       const summary = document.getElementById("todayExerciseSummary");
       if (summary) {
@@ -9093,14 +9194,29 @@
           return `<div class="exercise-dose"><span>${name}</span><strong>${sets} × ${reps}</strong><small>${zh ? "組 × 下" : "sets × reps"} · RPE ${escapeHtml(rpe || "—")}${load ? ` · ${escapeHtml(load[1])} kg` : ""}</small></div>`;
         };
         const prescription = row ? getStructuredPrescription(row) : null;
+        const backoffRpeText = prescription
+          ? `${formatBackoffRpeLabel(prescription)}${prescription.backoffRpeCap ? (zh ? " 收組" : " stop") : ""}`
+          : "";
+        const secondaryCount = planProgress?.secondaryPlan.length
+          ? `<small class="exercise-progress">${zh ? `已記 ${planProgress.secondaryLogs.length} / ${planProgress.secondaryPlan.length} 組` : `${planProgress.secondaryLogs.length} / ${planProgress.secondaryPlan.length} sets logged`}</small>`
+          : "";
+        const cue = row ? getPlanCueText(row) : "";
         summary.innerHTML = row ? `
           <div class="exercise-summary-row"><span class="exercise-order">01</span><div>
             <h3>${escapeHtml(window.AppUI.trainingLabel(row.mainLift, currentLanguage()))}</h3>
             ${dose(zh ? "頂組" : "Top", estimate.topSets, estimate.topReps, prescription.topRpe, row.topSetTarget)}
-            ${estimate.backoffSets ? dose(zh ? "退階" : "Back-off", estimate.backoffSets, estimate.backoffReps, prescription.backoffRpe, row.backoffPlan) : ""}
+            ${estimate.backoffSets ? dose(zh ? "退階" : "Back-off", formatSetRangeForVisual(estimate.backoffSetsMin, estimate.backoffSets), estimate.backoffReps, backoffRpeText, row.backoffPlan) : ""}
           </div></div>
-          ${row.secondaryLift ? `<div class="exercise-summary-row secondary"><span class="exercise-order">02</span><div><h3>${escapeHtml(window.AppUI.trainingLabel(row.secondaryLift, currentLanguage()))}</h3>${renderPrescriptionMiniList(row.secondaryPrescription, currentLanguage())}</div></div>` : ""}
+          ${row.secondaryLift ? `<div class="exercise-summary-row secondary"><span class="exercise-order">02</span><div><h3>${escapeHtml(window.AppUI.trainingLabel(row.secondaryLift, currentLanguage()))}</h3>${renderPrescriptionMiniList(row.secondaryPrescription, currentLanguage())}${secondaryCount}</div></div>` : ""}
+          ${cue ? `<div class="exercise-cue"><span>${zh ? "當日提示" : "Cues"}</span><p>${escapeHtml(cue)}</p></div>` : ""}
         ` : "";
+      }
+      const nextButton = document.getElementById("openQuickLogSheetBtn");
+      if (nextButton) {
+        const step = getPlanStepStatus(user);
+        nextButton.textContent = step.next
+          ? `${zh ? "下一步：" : "Next: "}${describePlannedSet(step.next)}`
+          : (step.allLogged ? (zh ? "排定的組數已記完 · 再記一組" : "Planned sets logged · add a set") : t("todayNextActionButton"));
       }
       const planCardTitle = document.getElementById("todayPlanCardTitle");
       if (planCardTitle) planCardTitle.textContent = zh ? "完整課表" : "Full plan";
@@ -9133,7 +9249,7 @@
       };
       const e1rmMini = document.getElementById("todayE1rmMini");
       if (e1rmMini) setMiniVisual("todayE1rmMini", bestToday?.e1rm ? `${formatNumber(bestToday.e1rm, 1)} kg` : (fallbackBest ? `${formatNumber(fallbackBest, 1)} kg` : ""), zh ? "先存第一組" : "Log first set");
-      setMiniVisual("todaySuggestedMini", metrics.suggestedWeight ? `${formatNumber(metrics.suggestedWeight, 1)} kg` : "", metrics.referenceTop ? (zh ? "輸入本組" : "Enter set") : (zh ? "先有頂組" : "Need top set"));
+      setMiniVisual("todaySuggestedMini", metrics.suggestedWeight ? `${formatNumber(metrics.suggestedWeight, 1)} kg` : "", metrics.isVariationWork ? (zh ? "副項不適用" : "Not for secondary") : metrics.noPlannedBackoff ? (zh ? "今天沒有退階" : "No back-off today") : metrics.referenceTop ? (zh ? "輸入本組" : "Enter set") : (zh ? "先有頂組" : "Need top set"));
       setMiniVisual("todayFatigueMini", metrics.fatiguePct === null ? "" : `${formatNumber(metrics.fatiguePct, 1)}%`, metrics.referenceTop ? (zh ? "輸入本組" : "Enter set") : (zh ? "等待頂組" : "Waiting top set"));
       const fatigueBar = document.getElementById("todayFatigueBar");
       if (fatigueBar) fatigueBar.style.width = `${fatigueValue}%`;
@@ -9143,6 +9259,12 @@
       if (pocketSets) pocketSets.textContent = `${progress.done}/${plannedSets}`;
       const pocketE1rm = document.getElementById("mobilePocketE1rm");
       if (pocketE1rm) pocketE1rm.textContent = bestToday?.e1rm ? `${formatNumber(bestToday.e1rm, 0)}` : fallbackBest ? `${formatNumber(fallbackBest, 0)}` : "--";
+    }
+
+    // Lift / set-type / variation name in the current UI language (falls back to the name as written).
+    function liftLabel(name) {
+      const value = String(name || "");
+      return window.AppUI?.trainingLabel ? window.AppUI.trainingLabel(value, currentLanguage()) : value;
     }
 
     function buildSelectOptions(values, selectedValue) {
@@ -9213,17 +9335,17 @@
         return `
           <div class="record-center-item">
             <div>
-              <strong>${index + 1}. ${escapeHtml(item.mainLift || (zh ? "主項" : "Main lift"))}</strong>
+              <strong>${index + 1}. ${escapeHtml(liftLabel(item.mainLift) || (zh ? "主項" : "Main lift"))}</strong>
               <span>${escapeHtml(item.focus || "")}</span>
               <span>${zh ? "頂組" : "Top"} ${itemEstimate.topSets} x ${itemEstimate.topReps} · ${zh ? "退階" : "Back-off"} ${itemEstimate.backoffSets} x ${itemEstimate.backoffReps}</span>
-              <span>${escapeHtml(item.secondaryLift || (zh ? "副項" : "Secondary"))} · ${escapeHtml(item.secondaryPrescription || "")}</span>
+              ${item.secondaryLift ? `<span>${escapeHtml(liftLabel(item.secondaryLift))} · ${escapeHtml(item.secondaryPrescription || "")}</span>` : ""}
             </div>
             <span class="status ${item.coachAdjusted ? "warn" : "ok"}">${item.coachAdjusted ? (zh ? "已調整" : "Adjusted") : (zh ? "原課表" : "Original")}</span>
           </div>`;
       }).join("");
       return `
         <div class="modal-stat-grid">
-          <div class="modal-stat"><div class="k">${zh ? "主項" : "Main lift"}</div><div class="v">${escapeHtml(row.mainLift || "—")}</div></div>
+          <div class="modal-stat"><div class="k">${zh ? "主項" : "Main lift"}</div><div class="v">${escapeHtml(liftLabel(row.mainLift) || "—")}</div></div>
           <div class="modal-stat"><div class="k">${zh ? "頂組" : "Top set"}</div><div class="v">${estimate.topSets}x${estimate.topReps}</div></div>
           <div class="modal-stat"><div class="k">${zh ? "退階" : "Back-off"}</div><div class="v">${estimate.backoffSets}x${estimate.backoffReps}</div></div>
         </div>
@@ -9270,7 +9392,12 @@
       const rpeValues = Array.from({ length: 19 }, (_, i) => ((i + 2) / 2).toFixed(1)).filter((value) => Number(value) >= 1 && Number(value) <= 10);
       const repValues = Array.from({ length: 10 }, (_, i) => i + 1);
       const variationValues = ["Competition", "Paused", "Tempo", "Close Grip", "Deficit", "Board", "Pin", "Spoto", "Box", "Touch and Go", "Other"];
+      const planStep = getPlanStepStatus();
+      const planHint = planStep.next
+        ? `${zh ? "課表下一組：" : "Plan: "}${describePlannedSetDetail(planStep.next)}`
+        : (planStep.allLogged ? (zh ? "今天排定的組數都記完了，還是可以加記。" : "Everything planned for today is logged. You can still add sets.") : "");
       openInteractionModal(zh ? "記錄一組" : "Log a set", `
+        ${planHint ? `<div class="sheet-plan-hint" id="sheetPlanHint">${escapeHtml(planHint)}</div>` : ""}
         <div class="choice-row" data-sheet-lift>
           ${["Squat", "Bench", "Deadlift"].map((item) => `<button type="button" data-value="${item}" aria-pressed="${item === lift}" class="${item === lift ? "active" : ""}">${escapeHtml(window.AppUI.trainingLabel(item, currentLanguage()))}</button>`).join("")}
         </div>
@@ -9334,6 +9461,26 @@
         body.querySelector("#sheetVariation").addEventListener("change", (event) => {
           body.querySelector("#sheetVariationOtherWrap").hidden = event.target.value !== "Other";
         });
+        // Picking Top / Back-off / Secondary by hand jumps to what the plan prescribes for that kind of set,
+        // e.g. choosing Secondary after the minimum back-offs switches to the secondary lift.
+        body.querySelector("#sheetSetType").addEventListener("change", (event) => {
+          const planned = getPlannedSetForType(event.target.value, selectedLift);
+          if (!planned) return;
+          selectedLift = planned.lift;
+          body.querySelectorAll("[data-sheet-lift] button").forEach((item) => {
+            item.classList.toggle("active", item.dataset.value === planned.lift);
+            item.setAttribute("aria-pressed", String(item.dataset.value === planned.lift));
+          });
+          if (planned.reps) body.querySelector("#sheetReps").value = String(planned.reps);
+          if (planned.rpe) body.querySelector("#sheetRpe").value = Number(planned.rpe).toFixed(1);
+          if (planned.weight) body.querySelector("#sheetWeight").value = String(Number(planned.weight));
+          body.querySelector("#sheetVariation").value = planned.variation;
+          body.querySelector("#sheetVariationOther").value = planned.other || "";
+          body.querySelector("#sheetVariationOtherWrap").hidden = planned.variation !== "Other";
+          const hint = body.querySelector("#sheetPlanHint");
+          if (hint) hint.textContent = `${zh ? "課表：" : "Plan: "}${describePlannedSetDetail(planned)}`;
+          updatePreview();
+        });
         body.querySelector("#sheetSaveSetBtn")?.addEventListener("click", async () => {
           document.getElementById("logLift").value = selectedLift;
           document.getElementById("logSetType").value = body.querySelector("#sheetSetType")?.value || "Top";
@@ -9347,10 +9494,8 @@
           syncAllSegmentedControls();
           renderMetrics();
           const saved = await saveSet();
-          if (saved) {
-            closeInteractionModal();
-            showToast(zh ? "這一組已儲存。" : "Set saved.", "ok");
-          }
+          // saveSet already confirms with a toast; a second one here used to stack two per set.
+          if (saved) closeInteractionModal();
         });
       }, { mode: "sheet" });
     }
@@ -9619,7 +9764,7 @@
 
     function getLiftExposures(user, days = 210) {
       const grouped = new Map();
-      getRecentLogs(user, days).forEach((row) => {
+      getRecentLogs(user, days).filter(countsTowardLiftE1rm).forEach((row) => {
         const family = liftFamily(row.lift);
         if (!["Squat", "Bench", "Deadlift"].includes(family)) return;
         const key = `${row.date}|${family}`;
@@ -10224,6 +10369,50 @@
       };
     }
 
+    // RPE at which repeat back-off sets end, read from the plan text.
+    // "達 @7 即停" and "stop at @7" stop on reaching 7; "stop if any set >6.5" means the same thing.
+    // Fatigue percentages ("Fatigue cap 3.0%") are not RPE caps and are ignored here.
+    function parseBackoffRpeCap(text) {
+      const normalized = normalizePrescriptionText(text);
+      if (!normalized) return null;
+      const inRange = (value) => (Number.isFinite(value) && value >= 5 && value <= 10 ? value : null);
+      const zh = normalized.match(/(?:達|到)\s*(?:RPE\s*)?@?\s*(\d+(?:\.\d+)?)\s*(?:即|就)?(?:停|收)/i);
+      if (zh) return inRange(Number(zh[1]));
+      const stop = normalized.match(/\bstop\s+(?:at|when|once|if)\b[^.;)%@\d]{0,30}?(>=|≥|>)?\s*@?\s*(\d+(?:\.\d+)?)(?![\d.]*\s*[%\/])/i);
+      if (stop) return inRange(stop[1] === ">" ? Number(stop[2]) + 0.5 : Number(stop[2]));
+      const cap = normalized.match(/\bcap\b(?:\s+last\s+set)?\s*(?:at|to|≤|<=|@)\s*@?\s*(\d+(?:\.\d+)?)(?![\d.]*\s*[%\/])/i);
+      if (cap) return inRange(Number(cap[1]));
+      return null;
+    }
+
+    // "首組 @6" / "first set @6": the RPE the first back-off set should land on.
+    function parseBackoffStartRpe(text) {
+      const match = normalizePrescriptionText(text).match(/(?:首組|第一組|first\s+set)\s*(?:RPE\s*)?@?\s*(\d+(?:\.\d+)?)/i);
+      const value = match ? Number(match[1]) : null;
+      return Number.isFinite(value) && value >= 5 && value <= 10 ? compactDecimal(value) : "";
+    }
+
+    // True only when the plan row states it outright: "無回降", "none required", or a zero in the sets column.
+    // A blank back-off, or free-form text the parser cannot read ("repeat sets by feel"), does not count.
+    function planSaysNoBackoff(row) {
+      const text = String(row?.backoffPlan || "").trim();
+      return finitePrescriptionNumber(row?.backoffSetsMax) === 0
+        || /無回降|無退階|不用硬做退階|none required|no back-?offs?\b/i.test(text);
+    }
+
+    function getBackoffRpeCap(row) {
+      const explicit = finitePrescriptionNumber(row?.backoffRpeCap);
+      if (explicit !== null && explicit >= 5 && explicit <= 10) return explicit;
+      return parseBackoffRpeCap(row?.backoffPlan || "");
+    }
+
+    // Start RPE, or "6→7" when the plan also says where the back-offs stop.
+    function formatBackoffRpeLabel(plan) {
+      const start = String(plan?.backoffRpe || "").replace(/\s+/g, "");
+      const cap = plan?.backoffRpeCap ? compactDecimal(plan.backoffRpeCap) : "";
+      return cap && cap !== start ? `${start}→${cap}` : start;
+    }
+
     function getStructuredPrescription(row, user = getActiveUser()) {
       const topSource = row?.topSetTarget || row?.prescriptionSummary || "";
       const backoffSource = row?.backoffPlan || row?.prescriptionSummary || "";
@@ -10235,13 +10424,14 @@
       const hasStructuredBackoff = Boolean(row?.backoffReps || backoffParsed?.reps || backoffParsed?.rpe);
       const defaultBackoffSets = hasStructuredBackoff ? 2 : 0;
       return {
+        backoffRpeCap: getBackoffRpeCap(row),
         topSets: Number(row?.topSets) || topParsed?.setsMax || 1,
         topReps: row?.topReps || topParsed?.reps || 1,
         topRpe: row?.topRpe || topParsed?.rpe || compactDecimal(parseRpeMax(String(row?.topSetTarget || "").includes("@") ? row?.topSetTarget : "", 7)),
         backoffSetsMin: backoffSetsMin !== null && backoffSetsMin >= 0 ? backoffSetsMin : (backoffParsed?.setsMin ?? defaultBackoffSets),
         backoffSetsMax: backoffSetsMax !== null && backoffSetsMax >= 0 ? backoffSetsMax : (backoffParsed?.setsMax ?? defaultBackoffSets),
         backoffReps: row?.backoffReps || backoffParsed?.reps || row?.topReps || topParsed?.reps || 3,
-        backoffRpe: row?.backoffRpe || backoffParsed?.rpe || "6",
+        backoffRpe: row?.backoffRpe || backoffParsed?.rpe || parseBackoffStartRpe(backoffSource) || "6",
         fatigueTargetPct: getRowFatigueTargetPct(row, fallbackFatigue)
       };
     }
@@ -10255,6 +10445,253 @@
         rpe: rangeMin(plan.backoffRpe, null),
         plan
       };
+    }
+
+    // Sets logged as the plan's secondary lift or as accessories are variation work.
+    // They stay out of the competition-lift e1RM trend, bests and response profile.
+    function countsTowardLiftE1rm(row) {
+      return !["Secondary", "Accessory"].includes(String(row?.setType || ""));
+    }
+
+    const PLAN_VARIATION_KEYWORDS = {
+      paused: "Paused", pause: "Paused", tempo: "Tempo", "close grip": "Close Grip", "close-grip": "Close Grip",
+      deficit: "Deficit", board: "Board", pin: "Pin", spoto: "Spoto", box: "Box", "touch and go": "Touch and Go"
+    };
+
+    // Maps a plan lift name to the log form's variation fields. Names the dropdown cannot
+    // express ("Paused Sumo Deadlift", "Low Pin Squat") are kept in full as a custom variation.
+    function variationForPlanLift(name) {
+      const text = String(name || "").trim();
+      const lower = text.toLowerCase();
+      if (!text || /\bcomp(?:etition)?\b/.test(lower)) return { variation: "Competition", other: "" };
+      const descriptor = lower.replace(/\b(?:squat|bench press|bench|deadlift|pull|press)\b/g, " ").replace(/\s+/g, " ").trim();
+      if (!descriptor || ["sumo", "conventional", "low bar", "high bar"].includes(descriptor)) return { variation: "Competition", other: "" };
+      if (PLAN_VARIATION_KEYWORDS[descriptor]) return { variation: PLAN_VARIATION_KEYWORDS[descriptor], other: "" };
+      return { variation: "Other", other: text };
+    }
+
+    function plannedTopSetCount(row, plan) {
+      if (row?.topSets !== undefined && row.topSets !== "" && Number(row.topSets) <= 0) return 0;
+      return Math.max(0, Number(plan.topSets) || 0);
+    }
+
+    // The secondary prescription as a flat list of planned sets ("Top 1x5 @6.5, then 3x5 @6" -> 4 sets).
+    function getPlannedSecondarySets(row) {
+      if (!row?.secondaryLift) return [];
+      return parsePrescriptionPieces(row.secondaryPrescription)
+        .filter((piece) => piece.reps || piece.rpe)
+        .flatMap((piece) => Array.from({ length: Math.max(0, Number(piece.setsMax) || 0) }, () => ({ reps: piece.reps, rpe: piece.rpe })));
+    }
+
+    // Where today's session stands against the plan row: what is logged and what is finished.
+    function getPlanProgress(row, user = getActiveUser(), context = null) {
+      const date = context?.date || document.getElementById("logDate")?.value || todayString();
+      const { week, day } = context?.week ? context : getSelectedWeekDay();
+      const plan = getStructuredPrescription(row, user);
+      const family = liftFamily(row.mainLift);
+      const logs = (user.logs || [])
+        .filter((log) => log.date === date && Number(log.week) === Number(week) && Number(log.day) === Number(day))
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+      const mainLogs = logs.filter((log) => liftFamily(log.lift) === family && countsTowardLiftE1rm(log));
+      const tops = mainLogs.filter((log) => log.setType === "Top");
+      const backoffs = mainLogs.filter((log) => log.setType === "Back off");
+      const topSets = plannedTopSetCount(row, plan);
+      const maxSets = Math.max(0, Number(plan.backoffSetsMax) || 0);
+      const minSets = Math.min(maxSets, Math.max(0, Number(plan.backoffSetsMin) || 0));
+      const cap = plan.backoffRpeCap || null;
+      const lastBackoff = backoffs[backoffs.length - 1] || null;
+      const capReached = Boolean(cap && lastBackoff && Number(lastBackoff.rpe) >= cap);
+      const secondaryFamily = row.secondaryLift ? liftFamily(row.secondaryLift) : "";
+      const secondaryPlan = getPlannedSecondarySets(row);
+      const secondaryLogs = secondaryFamily
+        ? logs.filter((log) => log.setType === "Secondary" && liftFamily(log.lift) === secondaryFamily)
+        : [];
+      const topsDone = tops.length >= topSets;
+      // Finished early is still finished: the RPE cap was hit, or the lifter moved on after the minimum sets.
+      const backoffsDone = maxSets <= 0 || backoffs.length >= maxSets || capReached
+        || (secondaryLogs.length > 0 && backoffs.length >= minSets);
+      return {
+        plan, family, logs, tops, backoffs, topSets, minSets, maxSets, cap, capReached,
+        topsDone, backoffsDone, mainDone: topsDone && backoffsDone,
+        secondaryFamily, secondaryPlan, secondaryLogs
+      };
+    }
+
+    // Most recent session's best e1RM for a lift, from working sets of the same variation only
+    // (no warm-ups, no secondary work), so a paused or pin variation never sets a competition load.
+    function getLatestLiftE1rm(user, family, variationName = "Competition", days = 42) {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - days);
+      const rows = getAllTrainingLogs(user)
+        .filter((row) => {
+          const date = parseDateValue(row.date);
+          return date && date >= cutoff && liftFamily(row.lift) === family
+            && (row.variation || "Competition") === variationName
+            && ["Top", "Back off"].includes(row.setType) && Number.isFinite(Number(row.e1rm)) && Number(row.e1rm) > 0;
+        })
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      if (!rows.length) return null;
+      const latest = rows.filter((row) => row.date === rows[0].date);
+      const tops = latest.filter((row) => row.setType === "Top");
+      return Math.max(...(tops.length ? tops : latest).map((row) => Number(row.e1rm)));
+    }
+
+    function getLastVariationWeight(user, family, variation) {
+      const name = variation.variation === "Other" ? variation.other : variation.variation;
+      const match = getAllTrainingLogs(user)
+        .filter((row) => row.setType === "Secondary" && liftFamily(row.lift) === family && row.variation === name && Number(row.weight) > 0)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (Number(b.order) || 0) - (Number(a.order) || 0))[0];
+      return match ? Number(match.weight) : null;
+    }
+
+    // Planned values for one kind of set ("top" | "backoff" | "secondary") on today's plan row.
+    function buildPlannedSet(kind, row, progress, user = getActiveUser()) {
+      const { plan, family } = progress;
+      const rounding = Number(user.roundingKg) || 2.5;
+      const isBarbellLift = (name) => ["Squat", "Bench", "Deadlift"].includes(name);
+      if (kind === "top") {
+        if (!isBarbellLift(family) || progress.topSets <= 0) return null;
+        const reps = rangeMax(plan.topReps, null);
+        const rpe = rangeMax(plan.topRpe, null);
+        const previous = progress.tops[progress.tops.length - 1];
+        const pct = getPercent1RM(reps, rpe);
+        const variation = variationForPlanLift(row.mainLift);
+        const recent = previous ? null : getLatestLiftE1rm(user, family, variation.variation === "Other" ? variation.other : variation.variation);
+        return {
+          kind, lift: family, setType: "Top", reps, rpe,
+          index: progress.tops.length + 1, total: progress.topSets,
+          weight: previous ? Number(previous.weight) : (recent && pct ? roundToIncrement(recent * pct, rounding) : null),
+          weightSource: previous ? "repeat" : (recent && pct ? "history" : ""),
+          ...variation
+        };
+      }
+      if (kind === "backoff") {
+        if (!isBarbellLift(family) || progress.maxSets <= 0) return null;
+        const reps = rangeMax(plan.backoffReps, null);
+        const rpe = rangeMin(plan.backoffRpe, null);
+        const previous = progress.backoffs[progress.backoffs.length - 1];
+        const top = progress.tops[progress.tops.length - 1];
+        let weight = previous ? Number(previous.weight) : null;
+        let weightSource = previous ? "repeat" : "";
+        if (!weight && top) {
+          const drop = getBackoffLoadDropSuggestion(top.weight, row, rounding);
+          const pct = getPercent1RM(reps, rpe);
+          weight = drop?.weight || (Number(top.e1rm) && pct ? roundToIncrement(Number(top.e1rm) * pct, rounding) : null);
+          weightSource = weight ? "top" : "";
+        }
+        return {
+          kind, lift: family, setType: "Back off", reps, rpe, cap: progress.cap,
+          index: progress.backoffs.length + 1, total: progress.maxSets,
+          optional: progress.backoffs.length > 0 && progress.backoffs.length >= progress.minSets,
+          weight, weightSource,
+          ...variationForPlanLift(row.mainLift)
+        };
+      }
+      if (kind === "secondary") {
+        if (!isBarbellLift(progress.secondaryFamily) || !progress.secondaryPlan.length) return null;
+        const index = Math.min(progress.secondaryLogs.length, progress.secondaryPlan.length - 1);
+        const rx = progress.secondaryPlan[index];
+        const variation = variationForPlanLift(row.secondaryLift);
+        const previous = progress.secondaryLogs[progress.secondaryLogs.length - 1];
+        const last = previous ? null : getLastVariationWeight(user, progress.secondaryFamily, variation);
+        return {
+          kind, lift: progress.secondaryFamily, setType: "Secondary",
+          reps: rangeMax(rx.reps, null), rpe: rangeMin(rx.rpe, null),
+          index: progress.secondaryLogs.length + 1, total: progress.secondaryPlan.length,
+          weight: previous ? Number(previous.weight) : last,
+          weightSource: previous ? "repeat" : (last ? "lastTime" : ""),
+          name: row.secondaryLift,
+          ...variation
+        };
+      }
+      return null;
+    }
+
+    // Where the session stands in the plan: the next planned set, and whether everything planned is logged.
+    // "next" can be null without the session being finished (a main lift the form has no button for,
+    // or a secondary prescription written as free text), so "allLogged" is tracked separately.
+    function getPlanStepStatus(user = getActiveUser()) {
+      const row = getTodayScheduleRow();
+      if (!row) return { row: null, progress: null, next: null, allLogged: false };
+      const progress = getPlanProgress(row, user);
+      const secondaryLeft = progress.secondaryPlan.length - progress.secondaryLogs.length;
+      let next = null;
+      if (!progress.topsDone) next = buildPlannedSet("top", row, progress, user);
+      else if (!progress.backoffsDone) next = buildPlannedSet("backoff", row, progress, user);
+      else if (secondaryLeft > 0) next = buildPlannedSet("secondary", row, progress, user);
+      const secondaryTracked = !row.secondaryLift || progress.secondaryPlan.length > 0;
+      const allLogged = !next && progress.mainDone && progress.logs.length > 0 && secondaryTracked && secondaryLeft <= 0;
+      return { row, progress, next, allLogged };
+    }
+
+    // The next set the plan calls for today, or null when there is none to suggest.
+    function getNextPlannedSet(user = getActiveUser()) {
+      return getPlanStepStatus(user).next;
+    }
+
+    function getPlannedSetForType(setType, currentLift = "", user = getActiveUser()) {
+      const kind = { Top: "top", "Back off": "backoff", Secondary: "secondary" }[setType];
+      const row = kind ? getTodayScheduleRow() : null;
+      const planned = row ? buildPlannedSet(kind, row, getPlanProgress(row, user), user) : null;
+      if (!planned) return null;
+      if (kind !== "secondary" && currentLift && liftFamily(currentLift) !== planned.lift) return null;
+      return planned;
+    }
+
+    // "退階 2/3 · 192.5 kg × 4 @6" — short enough for the main button on a phone.
+    function describePlannedSet(next, language = currentLanguage()) {
+      if (!next) return "";
+      const zh = language === "zh";
+      const kind = {
+        top: zh ? "頂組" : "Top",
+        backoff: zh ? "退階" : "Back-off",
+        secondary: zh ? "副項" : "Secondary"
+      }[next.kind];
+      const count = next.total > 1 && next.index <= next.total ? ` ${next.index}/${next.total}` : "";
+      const rpe = next.rpe ? `@${compactDecimal(next.rpe)}` : "";
+      const reps = next.reps ? (next.weight ? `× ${next.reps}` : `${next.reps}${zh ? " 下" : (Number(next.reps) === 1 ? " rep" : " reps")}`) : "";
+      const dose = [next.weight ? `${String(Number(next.weight))} kg` : "", reps, rpe].filter(Boolean).join(" ");
+      return dose ? `${kind}${count} · ${dose}` : `${kind}${count}`;
+    }
+
+    // One line of context for the quick-log sheet: what the plan wants next and where the load came from.
+    function describePlannedSetDetail(next, language = currentLanguage()) {
+      if (!next) return "";
+      const zh = language === "zh";
+      const label = window.AppUI?.trainingLabel || ((value) => value);
+      const notes = [];
+      if (next.kind === "secondary" && next.name) notes.push(label(next.name, language));
+      if (next.kind === "backoff" && next.cap) notes.push(zh ? `同重量逐組做，到 RPE ${compactDecimal(next.cap)} 就收` : `same load each set, stop at RPE ${compactDecimal(next.cap)}`);
+      if (next.kind === "backoff" && next.optional) notes.push(zh ? "已達最低組數，可以收" : "minimum sets done, optional");
+      const source = {
+        top: zh ? "重量依今天頂組估算" : "load from today's top set",
+        history: zh ? "重量依最近一次 e1RM 估算，以當天 RPE 為準" : "load from your latest e1RM; go by today's RPE",
+        lastTime: zh ? "重量是上次這個動作的紀錄" : "load is what you used last time",
+        repeat: zh ? "沿用上一組重量" : "same load as the last set"
+      }[next.weightSource];
+      if (source && next.weight) notes.push(source);
+      return `${describePlannedSet(next, language)}${notes.length ? (zh ? "｜" : " | ") + notes.join(zh ? "；" : "; ") : ""}`;
+    }
+
+    // Puts a planned set into the log form. The quick-log sheet opens from these values.
+    function applyPlannedSetToForm(next, { keepWeightIfUnknown = false } = {}) {
+      if (!next) return null;
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        if (el && value !== null && value !== undefined && value !== "") el.value = String(value);
+      };
+      set("logLift", next.lift);
+      set("logSetType", next.setType);
+      if (next.reps) setSelectValueIfExists("logReps", next.reps);
+      if (next.rpe) setSelectValueIfExists("logRpe", next.rpe);
+      set("logVariation", next.variation);
+      const other = document.getElementById("logVariationOther");
+      if (other) other.value = next.other || "";
+      const otherWrap = document.getElementById("variationOtherWrap");
+      if (otherWrap?.style) otherWrap.style.display = next.variation === "Other" ? "block" : "none";
+      const weight = document.getElementById("logWeight");
+      if (weight && (next.weight || !keepWeightIfUnknown)) weight.value = next.weight ? String(Number(next.weight)) : "";
+      return next;
     }
 
     function formatTopTargetFromNumbers(plan) {
@@ -10290,6 +10727,7 @@
         backoffSetsMax: base.backoffSetsMax,
         backoffReps: base.backoffReps,
         backoffRpe: base.backoffRpe,
+        backoffRpeCap: base.backoffRpeCap ?? null,
         targetRpe: Number(document.getElementById("targetRpe")?.value) || parseRpeMax(base.backoffRpe, 6),
         setType: document.getElementById("logSetType")?.value || "Top",
         note: "Proceed, but still stop if warm-ups move poorly."
@@ -10304,6 +10742,7 @@
           backoffSetsMax: 3,
           backoffReps: 5,
           backoffRpe: "5-6",
+          backoffRpeCap: null,
           fatigueTargetPct: Math.min(base.fatigueTargetPct || 5, 1.5),
           secondaryPrescription: "Skip provocative work",
           targetRpe: 5.5,
@@ -10319,6 +10758,7 @@
           backoffSetsMax: base.backoffSetsMax > 0 ? Math.min(2, Math.max(1, base.backoffSetsMax - 1)) : 0,
           backoffReps: base.backoffReps || Math.min(Number(base.topReps) || 3, 3),
           backoffRpe: "5.5-6",
+          backoffRpeCap: null,
           fatigueTargetPct: Math.min(base.fatigueTargetPct || 5, 2),
           targetRpe: 6,
           setType: "Deload",
@@ -10334,6 +10774,7 @@
           backoffSetsMin: minSets,
           backoffSetsMax: maxSets,
           backoffRpe: shiftRpeRange(base.backoffRpe, rpeDrop / 2),
+          backoffRpeCap: base.backoffRpeCap ? Math.max(5.5, Math.round((base.backoffRpeCap + rpeDrop / 2) * 2) / 2) : null,
           fatigueTargetPct: Math.min(base.fatigueTargetPct || 5, 2),
           targetRpe: Math.max(5.5, parseRpeMax(base.backoffRpe, 6) + (rpeDrop / 2)),
           note: `Auto-adjusted from ${base.backoffSetsMin === base.backoffSetsMax ? base.backoffSetsMax : `${base.backoffSetsMin}-${base.backoffSetsMax}`} back-off sets by cutting ${cutSets} set${cutSets > 1 ? "s" : ""}.`
@@ -10994,6 +11435,69 @@
         const weeks = new Set(program.map((row) => row.week)).size;
         description.textContent = currentLanguage() === "zh" ? `${weeks} 週 · ${program.length} 堂訓練` : `${weeks} weeks · ${program.length} sessions`;
       }
+      renderProgramOverview();
+    }
+
+    // The whole active program at a glance, week by week. Tapping a day opens it on Today.
+    function renderProgramOverview() {
+      const target = document.getElementById("plannerProgramOverview");
+      if (!target) return;
+      const user = getActiveUser();
+      const zh = currentLanguage() === "zh";
+      const rows = [...(user.program || [])].sort((a, b) => Number(a.week) - Number(b.week) || Number(a.day) - Number(b.day));
+      if (!rows.length) {
+        target.innerHTML = "";
+        return;
+      }
+      const drawer = target.querySelector("details");
+      const wasOpen = drawer ? drawer.open : true;
+      const selected = getSelectedWeekDay();
+      const startedAt = String(user.programStartedAt || "");
+      const loggedDays = new Set((user.logs || [])
+        .filter((log) => !startedAt || String(log.date) >= startedAt)
+        .map((log) => `${Number(log.week)}|${Number(log.day)}`));
+      const weeks = [...new Set(rows.map((row) => Number(row.week)))];
+      const compactRx = (text) => String(text || "").replace(/\s*[×x]\s*/g, "×").trim();
+      target.innerHTML = `
+        <details class="program-overview-drawer"${wasOpen ? " open" : ""}>
+          <summary>${zh ? "課表總覽" : "Program overview"}</summary>
+          <p class="program-overview-hint">${zh ? "點任一天，就會在「今日」打開那一堂。" : "Tap a day to open that session on Today."}</p>
+          ${weeks.map((week) => {
+            const weekRows = rows.filter((row) => Number(row.week) === week);
+            const phase = weekRows[0]?.phase || "";
+            return `
+              <section class="program-week phase-${escapeHtml(getPhaseKind(phase))}">
+                <header><b>${zh ? `第 ${week} 週` : `Week ${week}`}</b><span>${escapeHtml(getPhaseShortLabel(phase, zh))}</span></header>
+                ${weekRows.map((row) => {
+                  const plan = getStructuredPrescription(row, user);
+                  const maxSets = Number(plan.backoffSetsMax) || 0;
+                  const top = `${plan.topSets}×${plan.topReps} @${plan.topRpe}`;
+                  const backoff = maxSets > 0
+                    ? `${formatSetRangeForVisual(plan.backoffSetsMin, maxSets)}×${plan.backoffReps} @${formatBackoffRpeLabel(plan)}`
+                    : "";
+                  const isSelected = Number(row.week) === selected.week && Number(row.day) === selected.day;
+                  const isDone = loggedDays.has(`${Number(row.week)}|${Number(row.day)}`);
+                  return `
+                    <button type="button" class="program-day${isSelected ? " is-selected" : ""}${isDone ? " is-done" : ""}" data-week="${escapeHtml(row.week)}" data-day="${escapeHtml(row.day)}"${isSelected ? ' aria-current="true"' : ""}>
+                      <span class="program-day-tag">D${escapeHtml(row.day)}</span>
+                      <span class="program-day-body">
+                        <strong>${escapeHtml(liftLabel(row.mainLift))}</strong>
+                        <small>${zh ? "頂組" : "Top"} ${escapeHtml(top)}${backoff ? ` · ${zh ? "退階" : "Back-off"} ${escapeHtml(backoff)}` : ""}</small>
+                        ${row.secondaryLift ? `<small>${zh ? "副項" : "Secondary"} ${escapeHtml(liftLabel(row.secondaryLift))} ${escapeHtml(compactRx(row.secondaryPrescription))}</small>` : ""}
+                      </span>
+                      <span class="program-day-state">${isDone ? (zh ? "已記錄" : "Logged") : ""}</span>
+                    </button>`;
+                }).join("")}
+              </section>`;
+          }).join("")}
+        </details>`;
+      target.querySelectorAll(".program-day").forEach((button) => {
+        button.addEventListener("click", () => {
+          selectTrainingDay(Number(button.dataset.week), Number(button.dataset.day));
+          renderSessionLog();
+          switchPage("workout");
+        });
+      });
     }
 
     function renderSettings() {
@@ -11115,6 +11619,7 @@
         backoffSetsMax: adjusted.backoffSetsMax ?? row.backoffSetsMax,
         backoffReps: adjusted.backoffReps ?? row.backoffReps,
         backoffRpe: adjusted.backoffRpe ?? row.backoffRpe,
+        backoffRpeCap: adjusted.backoffRpeCap ?? "",
         prescriptionSummary: formatCoachAdjustedSummary(adjusted, "en"),
         prescriptionSummaryZh: formatCoachAdjustedSummary(adjusted, "zh"),
         coachAdjusted: true,
@@ -11163,8 +11668,30 @@
       syncBackoffTargetsFromPlan(row, { force: true });
       const focus = document.getElementById("logSessionFocus");
       if (focus) focus.value = row.focus || focus.value;
+      // Resume where the session stands: if sets are already logged for this day, start from the next planned one.
+      applyPlannedSetToForm(getNextPlannedSet());
       syncAllSegmentedControls();
       renderMetrics();
+    }
+
+    // After a planned kind of set is saved, line the form up with the next set in the plan.
+    // Warm-ups and other off-plan sets leave the form alone so a run of them can be logged quickly.
+    function advanceLogFormAfterSave(setType) {
+      if (!["Top", "Back off", "Secondary"].includes(setType)) return null;
+      const next = applyPlannedSetToForm(getNextPlannedSet());
+      if (next) syncAllSegmentedControls();
+      return next;
+    }
+
+    // Save confirmation; says so when this back-off set reached the plan's RPE cap.
+    function getSetSavedMessage({ lift, setType, rpe }) {
+      const zh = currentLanguage() === "zh";
+      const row = setType === "Back off" ? getTodayScheduleRow() : null;
+      const cap = row && liftFamily(row.mainLift) === liftFamily(lift) ? getBackoffRpeCap(row) : null;
+      if (cap && Number(rpe) >= cap) {
+        return zh ? `已儲存。到 RPE ${compactDecimal(cap)}，退階收組。` : `Saved. RPE ${compactDecimal(cap)} reached — back-offs done.`;
+      }
+      return zh ? "這一組已儲存。" : "Set saved.";
     }
 
     function formatSimpleSetRange(sets, reps, rpe, language = "en") {
@@ -11231,7 +11758,8 @@
 
     function getTodayTopInstruction(row) {
       const language = currentLanguage();
-      if (Number(row.topSets) <= 0) return language === "zh" ? "今天不做重頂組" : "No heavy top set today";
+      // A missing or blank topSets is "not stated", not zero.
+      if (row.topSets !== undefined && row.topSets !== "" && Number(row.topSets) <= 0) return language === "zh" ? "今天不做重頂組" : "No heavy top set today";
       if (row.topSets && row.topReps && row.topRpe) {
         return formatSimpleSetRange(row.topSets, row.topReps, row.topRpe, language);
       }
@@ -11246,7 +11774,7 @@
       if (plan.backoffReps && plan.backoffRpe && Number.isFinite(maxSets)) {
         if (maxSets <= 0) return language === "zh" ? "不用硬做退階組" : "No required back-off sets";
         const setRange = minSets && minSets !== maxSets ? `${minSets}-${maxSets}` : String(maxSets);
-        return formatSimpleSetRange(setRange, plan.backoffReps, plan.backoffRpe, language);
+        return formatSimpleSetRange(setRange, plan.backoffReps, formatBackoffRpeLabel(plan), language);
       }
       return simplifyPrescriptionText(row.backoffPlan, language, language === "zh" ? "照退階處方執行" : "Use the back-off prescription");
     }
@@ -11255,15 +11783,22 @@
       const language = currentLanguage();
       const plan = getStructuredPrescription(row);
       const noBackoff = Number(plan.backoffSetsMax) <= 0 || /none required|不用硬做退階/i.test(String(row.backoffPlan || ""));
+      const cap = plan.backoffRpeCap ? compactDecimal(plan.backoffRpeCap) : "";
+      // Only mention a fatigue percentage next to an RPE cap when the plan itself states one.
+      const planFatigue = getRowFatigueTargetPct(row, null);
       if (language === "zh") {
         const base = noBackoff
           ? "頂組完成後不要追量；速度慢、痛、或動作跑掉就停止主項。"
-          : `退階做到疲勞下降 ${formatNumber(fatigueTarget, 1)}%，或速度/動作明顯變差就停。`;
+          : cap
+            ? `同重量逐組做，任何一組到 RPE ${cap} 就收組${planFatigue ? `，或疲勞下降 ${formatNumber(planFatigue, 1)}% 也收` : ""}；速度/動作明顯變差也停。`
+            : `退階做到疲勞下降 ${formatNumber(fatigueTarget, 1)}%，或速度/動作明顯變差就停。`;
         return row.coachAdjusted && row.coachAction ? `${base} 已套用：${localizeCoachAction(row.coachAction, language)}` : base;
       }
       const base = noBackoff
         ? "Do not chase extra volume after the top set; stop if speed, pain, or technique worsens."
-        : `Stop back-offs at ${formatNumber(fatigueTarget, 1)}% fatigue drop, or when speed/technique clearly worsens.`;
+        : cap
+          ? `Repeat the same load and stop once a set reaches RPE ${cap}${planFatigue ? `, or at ${formatNumber(planFatigue, 1)}% fatigue drop` : ""}; also stop when speed/technique clearly worsens.`
+          : `Stop back-offs at ${formatNumber(fatigueTarget, 1)}% fatigue drop, or when speed/technique clearly worsens.`;
       return row.coachAdjusted && row.coachAction ? `${base} Applied: ${row.coachAction}` : base;
     }
 
@@ -11288,7 +11823,7 @@
         <div class="today-prescription-viz" aria-label="${escapeHtml(aria)}">
           <div class="rx-metric"><strong>${escapeHtml(sets)}</strong><span>${escapeHtml(labels.sets)}</span></div>
           <div class="rx-metric"><strong>${escapeHtml(reps)}</strong><span>${escapeHtml(labels.reps)}</span></div>
-          <div class="rx-metric rpe"><strong>${escapeHtml(rpe)}</strong><span>${escapeHtml(labels.rpe)}</span></div>
+          <div class="rx-metric rpe${rx.rpeLabel ? " is-range" : ""}"><strong>${escapeHtml(rpe)}</strong><span>${escapeHtml(rx.rpeLabel || labels.rpe)}</span></div>
         </div>
       `;
     }
@@ -11312,6 +11847,7 @@
         if (/top/.test(segment.label)) return zh ? "頂組" : "Top";
         if (/back/.test(segment.label)) return zh ? "退階" : "Back-off";
         if (/then/.test(segment.label)) return zh ? "接著" : "Then";
+        if (segments.length === 1) return zh ? "組 × 下" : "sets × reps";
         return zh ? `第 ${index + 1} 段` : `Part ${index + 1}`;
       };
       const cue = String(text || "").match(/\(([^)]+)\)/)?.[1] || "";
@@ -11341,6 +11877,8 @@
           if (!match) return { raw: item };
           const normalizeRange = (value) => String(value || "").replace(/[–—]/g, "-").replace(/\s+/g, "");
           const name = item.slice(0, match.index).trim().replace(/[,:-]+$/, "").trim() || "Accessory";
+          // An exercise name is short. A sentence that merely mentions "2 × 2 @6" is a coaching note, not an accessory.
+          if (name.length > 36 || /[。！？]/.test(name)) return { raw: item };
           const trailing = item.slice(match.index + match[0].length).trim().replace(/^[,.;:-]+/, "").trim();
           return {
             name,
@@ -11441,7 +11979,13 @@
         ? (zh ? "不用硬做退階" : "No required back-off")
         : formatVisualSetText(formatSetRangeForVisual(minBackoffSets, maxBackoffSets), plan.backoffReps, plan.backoffRpe);
       const topRx = Number(plan.topSets) <= 0 ? null : { sets: plan.topSets, reps: plan.topReps, rpe: plan.topRpe };
-      const backoffRx = noBackoff ? null : { sets: formatSetRangeForVisual(minBackoffSets, maxBackoffSets), reps: plan.backoffReps, rpe: plan.backoffRpe };
+      const rpeCap = noBackoff || !plan.backoffRpeCap ? "" : compactDecimal(plan.backoffRpeCap);
+      const backoffRx = noBackoff ? null : {
+        sets: formatSetRangeForVisual(minBackoffSets, maxBackoffSets), reps: plan.backoffReps, rpe: formatBackoffRpeLabel(plan),
+        rpeLabel: rpeCap ? (zh ? "起→收 RPE" : "start→stop") : ""
+      };
+      // With an RPE cap the fatigue meter only appears when the plan itself also sets a fatigue target.
+      const showFatigueMeter = !noBackoff && (!rpeCap || getRowFatigueTargetPct(row, null));
       const fatigue = Math.max(0, Number(fatigueTarget) || 0);
       const fatigueFill = Math.max(8, Math.min(100, fatigue * 12.5));
       const coachTag = row.coachAdjusted
@@ -11473,10 +12017,14 @@
           kind: "stop",
           number: "3",
           label: labels.stop,
-          main: noBackoff ? (zh ? "品質下降就停" : "Stop on quality loss") : (zh ? `疲勞上限 ${formatNumber(fatigue, 1)}%` : `Fatigue cap ${formatNumber(fatigue, 1)}%`),
+          main: noBackoff
+            ? (zh ? "品質下降就停" : "Stop on quality loss")
+            : rpeCap
+              ? (zh ? `RPE 到 ${rpeCap} 就收` : `Stop at RPE ${rpeCap}`)
+              : (zh ? `疲勞上限 ${formatNumber(fatigue, 1)}%` : `Fatigue cap ${formatNumber(fatigue, 1)}%`),
           meta: getTodayStopInstruction(row, fatigueTarget),
           extra: `
-            ${noBackoff ? "" : `
+            ${!showFatigueMeter ? "" : `
               <div class="today-fatigue-meter" aria-label="${escapeHtml(zh ? "疲勞下降上限" : "Fatigue cap")}">
                 <div class="track"><div class="fill" style="--fatigue-cap:${fatigueFill}%"></div></div>
                 <div class="meta"><span>0%</span><span>${escapeHtml(zh ? "停止點" : "Stop point")}</span></div>
@@ -11511,8 +12059,14 @@
             <span>${t("backoff")}</span>
             <span>${escapeHtml(row.backoffPlan || (language === "zh" ? "未指定" : "Not specified"))}</span>
           </div>
+          ${getBackoffRpeCap(row) ? `
+            <div class="schedule-line">
+              <span>${language === "zh" ? "退階 RPE 上限" : "Back-off RPE cap"}</span>
+              <span>${escapeHtml(compactDecimal(getBackoffRpeCap(row)))}</span>
+            </div>
+          ` : ""}
           <div class="schedule-line">
-            <span>${t("planTarget")}</span>
+            <span>${getRowFatigueTargetPct(row, null) ? t("planTarget") : t("setupTarget")}</span>
             <span>${formatNumber(fatigueTarget, 1)}%</span>
           </div>
           ${row.protocolName ? `
@@ -11565,19 +12119,20 @@
           <div class="schedule-grid">
             <section class="schedule-section primary">
               <div class="schedule-section-label">1. ${t("mainLift")}</div>
-              <h3>${escapeHtml(row.mainLift || (zh ? "未指定主項" : "No main lift"))}</h3>
+              <h3>${escapeHtml(liftLabel(row.mainLift) || (zh ? "未指定主項" : "No main lift"))}</h3>
               ${renderTodaySteps(row, fatigueTarget)}
               ${renderMainScheduleDetails(row, fatigueTarget)}
             </section>
 
+            ${row.secondaryLift ? `
             <section class="schedule-section">
               <div class="schedule-section-label">2. ${t("secondary")}</div>
-              <h3>${escapeHtml(row.secondaryLift || (zh ? "無副項" : "No secondary lift"))}</h3>
+              <h3>${escapeHtml(liftLabel(row.secondaryLift))}</h3>
               <div class="schedule-line">
                 <span>${t("prescription")}</span>
                 <div>${renderPrescriptionMiniList(row.secondaryPrescription, currentLanguage(), zh ? "未指定" : "Not specified")}</div>
               </div>
-            </section>
+            </section>` : ""}
           </div>
 
           <div class="schedule-accessories">
@@ -11720,16 +12275,18 @@
 
     function getPhaseKind(phase) {
       const text = String(phase || "").toLowerCase();
-      if (/pivot|deload/.test(text)) return "deload";
-      if (/taper/.test(text)) return "taper";
-      if (/test|mock|meet/.test(text)) return "test";
-      if (/strength|intensification|development/.test(text)) return "strength";
+      if (/pivot|deload|降載|減載|恢復/.test(text)) return "deload";
+      if (/taper|減量/.test(text)) return "taper";
+      if (/test|mock|meet|測驗|比賽|模擬/.test(text)) return "test";
+      if (/strength|intensification|development|力量|強化|重單|單次/.test(text)) return "strength";
       return "accumulation";
     }
 
     function getPhaseShortLabel(phase, zh = currentLanguage() === "zh") {
       const text = String(phase || "");
       const kind = getPhaseKind(text);
+      // A short phase name already written in Chinese ("回訓", "重單次") is the best label for itself.
+      if (zh && /[\u4e00-\u9fff]/.test(text) && text.trim().length <= 8) return text.trim();
       if (zh) {
         const map = {
           accumulation: "累積 / 技術",
@@ -11784,7 +12341,7 @@
       const minBackoffSets = Number(plan.backoffSetsMin) || maxBackoffSets;
       const noBackoff = maxBackoffSets <= 0 || /none required|不用硬做退階/i.test(String(row.backoffPlan || ""));
       const setRange = formatSetRangeForVisual(minBackoffSets, maxBackoffSets);
-      const accessories = parseAccessoryItems(row.accessoriesNotes || "").filter((item) => item.raw);
+      const accessories = parseAccessoryItems(row.accessoriesNotes || "").filter((item) => item.sets && item.reps);
       return `
         <article class="plan-session-card">
           <div class="plan-session-title">
@@ -11801,7 +12358,9 @@
           <div class="session-chip-row">
             <span>${escapeHtml(row.secondaryLift || (zh ? "無副項" : "No secondary"))}</span>
             <span>${escapeHtml(`${zh ? "輔助" : "Accessories"} ${accessories.length || "—"}`)}</span>
-            <span>${escapeHtml(`${zh ? "疲勞上限" : "Fatigue cap"} ${formatNumber(plan.fatigueTargetPct, 1)}%`)}</span>
+            <span>${escapeHtml(plan.backoffRpeCap && !noBackoff
+              ? (zh ? `RPE 到 ${compactDecimal(plan.backoffRpeCap)} 收` : `Stop at RPE ${compactDecimal(plan.backoffRpeCap)}`)
+              : `${zh ? "疲勞上限" : "Fatigue cap"} ${formatNumber(plan.fatigueTargetPct, 1)}%`)}</span>
           </div>
         </article>
       `;
@@ -13218,7 +13777,7 @@
       const rpe = Number(document.getElementById("logRpe")?.value) || 8;
       const weight = Number(document.getElementById("logWeight")?.value) || 0;
       const zh = currentLanguage() === "zh";
-      title.textContent = `${lift} · ${setType}`;
+      title.textContent = `${liftLabel(lift)} · ${liftLabel(setType)}`;
       meta.textContent = zh
         ? `${reps} 下 @${formatNumber(rpe, 1)} · ${metrics?.e1rm ? `本組 e1RM ${formatNumber(metrics.e1rm, 1)} kg` : "輸入重量後會計算 e1RM"}`
         : `${reps} reps @${formatNumber(rpe, 1)} · ${metrics?.e1rm ? `e1RM ${formatNumber(metrics.e1rm, 1)} kg` : "Enter load to calculate e1RM"}`;
@@ -13261,7 +13820,14 @@
       }
 
       const status = document.getElementById("fatigueStatus");
-      if (!metrics.referenceTop) {
+      if (metrics.backoffRpeCap) {
+        // Plans that end back-offs on an RPE cap: that is the stop rule, not the fatigue percentage.
+        const cap = compactDecimal(metrics.backoffRpeCap);
+        status.className = metrics.rpeCapReached ? "status bad" : "status ok";
+        status.textContent = metrics.rpeCapReached
+          ? (zh ? `到 RPE 上限 ${cap}：這組存完就收` : `RPE cap ${cap} reached: stop after this set`)
+          : (zh ? `RPE ${compactDecimal(metrics.rpe)} / 上限 ${cap}：還可以再做` : `RPE ${compactDecimal(metrics.rpe)} / cap ${cap}: another set is fine`);
+      } else if (!metrics.referenceTop) {
         status.className = "status warn";
         status.textContent = user.backoffBase === "latestTop"
           ? (zh ? "先儲存今天同動作的頂組" : "Waiting for a saved top set on this date and lift")
@@ -13289,7 +13855,9 @@
       const targetText = metrics.fatigueTargetSource === "plan"
         ? ` ${t("planTarget")}: ${formatNumber(metrics.fatigueTargetPct, 1)}%.`
         : ` ${t("setupTarget")}: ${formatNumber(metrics.fatigueTargetPct, 1)}%.`;
-      document.getElementById("calcSourceNote").textContent = baseText + targetText;
+      document.getElementById("calcSourceNote").textContent = metrics.isVariationWork
+        ? (zh ? "副項與輔助組不套用主項的退階建議與疲勞上限。" : "Secondary and accessory sets do not use the main lift's back-off suggestion or fatigue cap.")
+        : baseText + targetText;
       renderQuickLogPreview(metrics);
       renderTodayCommandCenter();
     }
@@ -13298,9 +13866,9 @@
       const body = document.getElementById("sessionLogBody");
       const cards = document.getElementById("sessionCards");
       const rows = getCurrentSessionLogs();
+      const zh = currentLanguage() === "zh";
       renderDashboardSummary();
       if (!rows.length) {
-        const zh = currentLanguage() === "zh";
         const emptyTitle = zh ? "這一天還沒有訓練組數" : "No sets logged for this day yet";
         const emptyHint = zh ? "先在上方表單填重量、次數與 RPE，按「儲存這一組」後會出現在這裡。" : "Enter load, reps, and RPE above, then press Save this set to build the session log.";
         const emptyHtml = `<div class="empty empty-guidance"><strong>${emptyTitle}</strong><span>${emptyHint}</span></div>`;
@@ -13313,16 +13881,16 @@
           <div class="session-card">
             <div class="session-index">${row.order}</div>
             <div class="session-main">
-              <strong>${escapeHtml(row.lift)} / ${escapeHtml(row.setType)}</strong>
-              <div class="session-meta">${escapeHtml(row.variation)} · ${row.reps} rep${row.reps > 1 ? "s" : ""} · ${formatNumber(row.weight, 1)} kg @ ${formatNumber(row.rpe, 1)}</div>
+              <strong>${escapeHtml(liftLabel(row.lift))} / ${escapeHtml(liftLabel(row.setType))}</strong>
+              <div class="session-meta">${escapeHtml(liftLabel(row.variation))} · ${row.reps} ${zh ? "下" : `rep${row.reps > 1 ? "s" : ""}`} · ${formatNumber(row.weight, 1)} kg @ ${formatNumber(row.rpe, 1)}</div>
             </div>
             <div class="session-metric">
               ${formatNumber(row.e1rm, 1)}
               <div class="session-meta">e1RM</div>
             </div>
             <div class="row" style="grid-column:1/-1;justify-content:flex-end">
-              <button class="edit-btn" onclick="editLog('${row.id}')">Edit</button>
-              <button class="danger" onclick="deleteLog('${row.id}')">Delete</button>
+              <button class="edit-btn" onclick="editLog('${row.id}')">${zh ? "編輯" : "Edit"}</button>
+              <button class="danger" onclick="if(confirm('${zh ? "確定刪除這一組？" : "Delete this set?"}'))deleteLog('${row.id}')">${zh ? "刪除" : "Delete"}</button>
             </div>
           </div>
         `).join("");
@@ -13330,15 +13898,15 @@
       body.innerHTML = rows.map((row) => `
         <tr>
           <td>${row.order}</td>
-          <td>${escapeHtml(row.lift)}</td>
-          <td>${escapeHtml(row.variation)}</td>
-          <td>${escapeHtml(row.setType)}</td>
+          <td>${escapeHtml(liftLabel(row.lift))}</td>
+          <td>${escapeHtml(liftLabel(row.variation))}</td>
+          <td>${escapeHtml(liftLabel(row.setType))}</td>
           <td class="right">${row.reps}</td>
           <td class="right">${formatNumber(row.weight, 1)}</td>
           <td class="right">${formatNumber(row.rpe, 1)}</td>
           <td class="right">${formatNumber(row.e1rm, 1)}</td>
           <td class="right">${row.fatiguePct === null ? "—" : formatNumber(row.fatiguePct, 1)}</td>
-          <td style="white-space:nowrap"><button class="edit-btn" onclick="editLog('${row.id}')">Edit</button> <button onclick="deleteLog('${row.id}')">Delete</button></td>
+          <td style="white-space:nowrap"><button class="edit-btn" onclick="editLog('${row.id}')">${zh ? "編輯" : "Edit"}</button> <button onclick="if(confirm('${zh ? "確定刪除這一組？" : "Delete this set?"}'))deleteLog('${row.id}')">${zh ? "刪除" : "Delete"}</button></td>
         </tr>
       `).join("");
     }
@@ -13797,6 +14365,7 @@
       applyLanguage();
       renderTopActionDock();
       renderAuthMigrationStatus();
+      maybeResumeTrainingDay();
     }
 
     function populateFixedSelectors() {
@@ -13835,7 +14404,8 @@
 
       const row = {
         id: crypto.randomUUID(),
-        order: user.logs.filter((x) => x.date === date).length + 1,
+        // Next number after the day's highest, so a gap left by older data can never slot a new set mid-session.
+        order: user.logs.filter((x) => x.date === date).reduce((max, x) => Math.max(max, Number(x.order) || 0), 0) + 1,
         date, week, day,
         sessionFocus: document.getElementById("logSessionFocus").value.trim(),
         lift,
@@ -13858,7 +14428,7 @@
       user.logs.push(row);
       let saved = false;
       try {
-        saved = await saveState(currentLanguage() === "zh" ? "這一組已儲存。" : "Set saved.");
+        saved = await saveState(getSetSavedMessage({ lift, setType, rpe }));
       } catch (error) {
         console.error("Set save failed:", error);
         showToast(currentLanguage() === "zh" ? "儲存未完成，請檢查連線後重試。" : "Could not save. Check your connection and retry.", "bad");
@@ -13871,6 +14441,7 @@
         refreshAll();
         return false;
       }
+      advanceLogFormAfterSave(setType);
       renderUserTabs();
       renderMetrics();
       renderSessionLog();
@@ -13880,10 +14451,45 @@
       return true;
     }
 
+    // Set numbers are per training day. Renumber only that day, keeping its sets in their existing order.
+    // (Logs come back from the database in key order, so array position says nothing about training order.)
+    function renumberSessionOrder(logs, date) {
+      logs
+        .filter((row) => row.date === date)
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+        .forEach((row, index) => { row.order = index + 1; });
+    }
+
+    // Recomputes each non-top set's fatigue drop against the top set logged before it that day.
+    function recomputeSessionFatigue(user, date) {
+      if (user.backoffBase !== "latestTop") return;
+      const latestTop = {};
+      user.logs
+        .filter((row) => row.date === date)
+        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+        .forEach((row) => {
+          if (row.setType === "Top") {
+            latestTop[row.lift] = row;
+            row.referenceTopE1RM = null;
+            row.fatiguePct = null;
+            return;
+          }
+          const top = latestTop[row.lift];
+          const topE1rm = Number(top?.e1rm);
+          const e1rm = Number(row.e1rm);
+          row.referenceTopE1RM = topE1rm > 0 ? topE1rm : null;
+          row.fatiguePct = topE1rm > 0 && e1rm > 0 ? ((topE1rm - e1rm) / topE1rm) * 100 : null;
+        });
+    }
+
     function deleteLog(id) {
       if (!canWriteFirebase()) return;
       const user = getActiveUser();
-      user.logs = user.logs.filter((row) => row.id !== id).map((row, index) => ({ ...row, order: index + 1 }));
+      const removed = user.logs.find((row) => row.id === id);
+      if (!removed) return;
+      user.logs = user.logs.filter((row) => row.id !== id).map((row) => ({ ...row }));
+      renumberSessionOrder(user.logs, removed.date);
+      recomputeSessionFatigue(user, removed.date);
       saveState();
       refreshAll();
     }
@@ -13931,14 +14537,20 @@
       const reps = Number(document.getElementById('editLogReps').value);
       const weight = Number(document.getElementById('editLogWeight').value);
       const rpe = Number(document.getElementById('editLogRpe').value);
-      if (!weight || !reps || !rpe) { alert('Please fill in Reps, Weight, and RPE.'); return; }
+      if (!weight || !reps || !rpe) { alert(currentLanguage() === "zh" ? "請填寫次數、重量與 RPE。" : "Please fill in Reps, Weight, and RPE."); return; }
 
       const varSel = document.getElementById('editLogVariation').value;
       const variation = varSel !== 'Other' ? varSel : (document.getElementById('editLogVariationOther').value.trim() || 'Other');
+      const previousDate = user.logs[idx].date;
+      const nextDate = document.getElementById('editLogDate').value || previousDate;
 
       user.logs[idx] = {
         ...user.logs[idx],
-        date: document.getElementById('editLogDate').value,
+        // A set moved to another day goes to the end of that day.
+        order: nextDate === previousDate
+          ? user.logs[idx].order
+          : user.logs.filter((row) => row.date === nextDate).reduce((max, row) => Math.max(max, Number(row.order) || 0), 0) + 1,
+        date: nextDate,
         week: Number(document.getElementById('editLogWeek').value),
         day: Number(document.getElementById('editLogDay').value),
         lift: document.getElementById('editLogLift').value,
@@ -13950,6 +14562,12 @@
         techNotes: document.getElementById('editLogTechNotes').value.trim(),
         generalNotes: document.getElementById('editLogGeneralNotes').value.trim()
       };
+      // Editing a top set changes what every later set that day is measured against.
+      if (nextDate !== previousDate) {
+        renumberSessionOrder(user.logs, previousDate);
+        recomputeSessionFatigue(user, previousDate);
+      }
+      recomputeSessionFatigue(user, nextDate);
 
       closeEditModal();
       saveState();
@@ -13993,6 +14611,9 @@
         ['3. 從第三行開始填入你的課表，每一行代表某週某天的訓練計畫'],
         ['4. Week（週）和 Day（天）欄位為必填，其他欄位可留空'],
         ['5. 填寫完畢後儲存為 .xlsx 格式，回到 App 使用「Program import」匯入'],
+        ['6. 選填欄位（可加在右邊）：Top Reps、Top RPE、Backoff Sets Min、Backoff Sets Max、Backoff Reps、Backoff RPE、Backoff RPE Cap'],
+        ['   Backoff RPE Cap = 退階同重量逐組做，做到這個 RPE 就收組；也可以直接在 Back-off Plan 寫「達 @7 即停」或 "stop at @7"'],
+        ['7. Accessories / Notes 可以列輔助動作（用分號分隔，例如 RDL 2–3×6–8; row 3×8–12），也可以直接寫當日提示文字'],
         [''],
         ['支援的欄位名稱（中英文皆可）：'],
         ['Week / 週', 'Day / 天', 'Phase / 階段', 'Focus / 重點', 'Main Lift / 主要動作'],
@@ -14006,37 +14627,83 @@
       XLSX.writeFile(wb, 'program_template.xlsx');
     }
 
+    // Replaces the active program. The old program is only dropped once the new rows are
+    // parsed, confirmed and saved; a file with no usable rows changes nothing (a CSV with the
+    // wrong columns used to wipe the program silently).
+    async function replaceActiveProgram(rows, sourceLabel) {
+      const user = getActiveUser();
+      const zh = currentLanguage() === "zh";
+      const weeks = new Set(rows.map((row) => row.week)).size;
+      const previous = user.program || [];
+      if (previous.length) {
+        const question = zh
+          ? `目前課表有 ${previous.length} 堂。要用「${sourceLabel}」的 ${rows.length} 堂（${weeks} 週）取代嗎？\n\n訓練紀錄不受影響。想保留舊課表，請先按「備份課表」。`
+          : `The current program has ${previous.length} sessions. Replace it with ${rows.length} sessions (${weeks} weeks) from "${sourceLabel}"?\n\nLogged sets are not affected. Use "Backup program" first if you want to keep the old one.`;
+        if (!confirm(question)) return false;
+      }
+      const previousStartedAt = user.programStartedAt || "";
+      user.program = rows;
+      user.programStartedAt = todayString();
+      const saved = await saveState(zh ? `已載入 ${rows.length} 堂課表（${weeks} 週）。` : `Loaded ${rows.length} sessions (${weeks} weeks).`);
+      if (!saved) {
+        user.program = previous;
+        user.programStartedAt = previousStartedAt;
+        refreshAll();
+        return false;
+      }
+      refreshAll();
+      const first = [...rows].sort((a, b) => a.week - b.week || a.day - b.day)[0];
+      if (first) selectTrainingDay(first.week, first.day);
+      return true;
+    }
+
     async function importProgramFile(file) {
       if (!canWriteFirebase()) return;
-      const user = getActiveUser();
-      const name = file.name.toLowerCase();
-      if (name.endsWith(".csv")) {
-        const text = await file.text();
-        const workbook = XLSX.read(text, { type: "string" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-        const normalized = rows.map(normalizeProgramRow).filter(Boolean);
-        user.program = normalized;
-        saveState();
-        refreshAll();
-        return;
-      }
-
-      const data = await file.arrayBuffer();
-      const workbook = XLSX.read(data, { type: "array" });
-      const preferredSheetName = workbook.SheetNames.find((s) => s.toLowerCase() === "schedule_12w") || workbook.SheetNames[0];
-      const sheet = workbook.Sheets[preferredSheetName];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+      const zh = currentLanguage() === "zh";
+      const isCsv = file.name.toLowerCase().endsWith(".csv");
+      const workbook = isCsv
+        ? XLSX.read(await file.text(), { type: "string" })
+        : XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const sheetName = workbook.SheetNames.find((s) => s.toLowerCase() === "schedule_12w") || workbook.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
       const normalized = rows.map(normalizeProgramRow).filter(Boolean);
 
       if (!normalized.length) {
-        alert("No usable program rows were found. Please check the column names.");
+        alert(zh
+          ? `在「${sheetName}」分頁找不到可用的課表列，目前課表沒有變動。請確認有 Week 與 Day 欄位（可下載課表範本對照）。`
+          : `No usable program rows were found in sheet "${sheetName}". Your current program was not changed. Check that Week and Day columns exist.`);
         return;
       }
+      await replaceActiveProgram(normalized, file.name);
+    }
 
-      user.program = normalized;
-      saveState();
-      refreshAll();
+    // Every field a program row can carry, under headers the importer reads back.
+    // (The backup used to drop the structured top/back-off numbers, so a restored program
+    // silently fell back to "back-off @6" on every week.)
+    function programRowToSheetRow(r) {
+      return {
+        Week: r.week, Phase: r.phase, Day: r.day, Focus: r.focus,
+        "Main Lift": r.mainLift, "Top Set Target": r.topSetTarget,
+        "Back-off Plan": r.backoffPlan, "Secondary Lift": r.secondaryLift,
+        "Secondary Prescription": r.secondaryPrescription,
+        "Accessories / Notes": r.accessoriesNotes,
+        "Top Sets": r.topSets ?? "", "Top Reps": r.topReps ?? "", "Top RPE": r.topRpe ?? "",
+        "Backoff Sets Min": r.backoffSetsMin ?? "", "Backoff Sets Max": r.backoffSetsMax ?? "",
+        "Backoff Reps": r.backoffReps ?? "", "Backoff RPE": r.backoffRpe ?? "", "Backoff RPE Cap": r.backoffRpeCap ?? "",
+        "Protocol Key": r.protocolKey || "",
+        "Protocol Name": r.protocolName || "",
+        "Fatigue Target": r.fatigueTarget || "",
+        "Fatigue Target Pct": r.fatigueTargetPct ?? "",
+        "Stress Index": r.stressIndex || "",
+        "Central Stress": r.centralStress || "",
+        "Peripheral Stress": r.peripheralStress || "",
+        "Stress Target": r.stressTarget || "",
+        "TTP Target": r.ttpTarget || "",
+        "Response Signal": r.responseSignal || "",
+        "Prescription Summary": r.prescriptionSummary || "",
+        "Prescription Summary Zh": r.prescriptionSummaryZh || "",
+        "Rule Notes": Array.isArray(r.ruleNotes) ? r.ruleNotes.join(" | ") : ""
+      };
     }
 
     function exportAllToExcel() {
@@ -14070,23 +14737,7 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(profiles), "Profiles");
 
       Object.values(state.users).forEach((u) => {
-        const programRows = u.program.map((r) => ({
-          Week: r.week, Phase: r.phase, Day: r.day, Focus: r.focus,
-          MainLift: r.mainLift, TopSetTarget: r.topSetTarget,
-          BackoffPlan: r.backoffPlan, SecondaryLift: r.secondaryLift,
-          SecondaryPrescription: r.secondaryPrescription,
-          AccessoriesNotes: r.accessoriesNotes,
-          ProtocolKey: r.protocolKey || "",
-          ProtocolName: r.protocolName || "",
-          FatigueTarget: r.fatigueTarget || "",
-          StressIndex: r.stressIndex || "",
-          CentralStress: r.centralStress || "",
-          PeripheralStress: r.peripheralStress || "",
-          StressTarget: r.stressTarget || "",
-          TTP: r.ttpTarget || "",
-          ResponseSignal: r.responseSignal || "",
-          RuleNotes: Array.isArray(r.ruleNotes) ? r.ruleNotes.join(" | ") : ""
-        }));
+        const programRows = u.program.map(programRowToSheetRow);
         const logRows = u.logs.map((r) => ({
           Date: r.date, Week: r.week, Day: r.day, SessionFocus: r.sessionFocus,
           Lift: r.lift, Variation: r.variation, SetType: r.setType,
@@ -14160,23 +14811,7 @@
         return;
       }
       const wb = XLSX.utils.book_new();
-      const rows = user.program.map((r) => ({
-        Week: r.week, Phase: r.phase, Day: r.day, Focus: r.focus,
-        "Main Lift": r.mainLift, "Top Set Target": r.topSetTarget,
-        "Back-off Plan": r.backoffPlan, "Secondary Lift": r.secondaryLift,
-        "Secondary Prescription": r.secondaryPrescription,
-        "Accessories / Notes": r.accessoriesNotes,
-        "Protocol Key": r.protocolKey || "",
-        "Protocol Name": r.protocolName || "",
-        "Fatigue Target": r.fatigueTarget || "",
-        "Stress Index": r.stressIndex || "",
-        "Central Stress": r.centralStress || "",
-        "Peripheral Stress": r.peripheralStress || "",
-        "Stress Target": r.stressTarget || "",
-        "TTP Target": r.ttpTarget || "",
-        "Response Signal": r.responseSignal || "",
-        "Rule Notes": Array.isArray(r.ruleNotes) ? r.ruleNotes.join(" | ") : ""
-      }));
+      const rows = user.program.map(programRowToSheetRow);
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Schedule_12w");
       XLSX.writeFile(wb, `program_backup_${safeSheetName(user.name)}.xlsx`);
     }
@@ -14341,6 +14976,7 @@
       plan.hasUnsavedEdits = false;
       plan.appliedAt = new Date().toISOString();
       user.program = plan.rows.map((row) => ({ ...row }));
+      user.programStartedAt = todayString();
       const saved = await saveState("Generated plan applied to active program.");
       if (saved) {
         refreshAll();
@@ -14934,9 +15570,8 @@
 
     document.getElementById("loadBundledProgramBtn").addEventListener("click", () => {
       if (!canWriteFirebase()) return;
-      getActiveUser().program = [...DEFAULT_PROGRAM_USER1];
-      saveState();
-      refreshAll();
+      // Asks before replacing an existing program: this button sits right next to the import controls.
+      replaceActiveProgram(DEFAULT_PROGRAM_USER1.map((row) => ({ ...row })), currentLanguage() === "zh" ? "範例課表" : "example plan");
     });
 
     document.getElementById("clearActiveDataBtn").addEventListener("click", () => {
@@ -14947,7 +15582,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try { await importProgramFile(file); }
-      catch (err) { console.error(err); alert("Program import failed. Please verify the file structure."); }
+      catch (err) { console.error(err); alert(currentLanguage() === "zh" ? "課表匯入失敗，目前課表沒有變動。請確認檔案格式。" : "Program import failed. Your current program was not changed. Please verify the file structure."); }
       finally { e.target.value = ""; }
     });
 
@@ -15056,6 +15691,14 @@
           selectTrainingDay(Number(document.getElementById("filterWeek").value), Number(document.getElementById("filterDay").value));
           renderSessionLog();
           return;
+        }
+        if (id === "logSetType") {
+          // Picking Top / Back-off / Secondary lines the form up with what the plan prescribes for it.
+          const planned = getPlannedSetForType(document.getElementById("logSetType").value, document.getElementById("logLift").value);
+          if (planned) {
+            applyPlannedSetToForm(planned, { keepWeightIfUnknown: true });
+            syncAllSegmentedControls();
+          }
         }
         if (id === "targetReps" || id === "targetRpe") manualBackoffTargetOverride = true;
         if (id === "logWeek" || id === "logDay") autoFillSessionFocus();

@@ -126,15 +126,17 @@ function createHarness(save) {
   const elements = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { value }]));
   for (const id of ["saveSetBtn", "sheetSaveSetBtn"]) elements[id] = { disabled: false, setAttribute() {}, removeAttribute() {} };
   const user = { logs: [] };
+  const advanced = [];
   const sandbox = {
     document: { getElementById: (id) => elements[id] }, crypto: require("node:crypto").webcrypto,
     canWriteFirebase: () => true, getActiveUser: () => user, currentLanguage: () => "zh", getVariationValue: () => "Competition",
     computeCurrentMetrics: () => ({ pct: .8, e1rm: 125, targetReps: 5, targetRpe: 6, suggestedWeight: 95, fatiguePct: null }),
+    getSetSavedMessage: () => "saved", advanceLogFormAfterSave(setType) { advanced.push(setType); },
     saveState: save, showToast() {}, refreshAll() {}, renderUserTabs() {}, renderMetrics() {}, renderSessionLog() {}, renderHistory() {}, renderTodayCommandCenter() {}, console: { error() {} }
   };
   vm.createContext(sandbox);
-  vm.runInContext(`let setSaveInFlight = false; ${saveCode}; this.runSave = saveSet;`, sandbox);
-  return { run: sandbox.runSave, user, elements };
+  vm.runInContext(`let setSaveInFlight = false; ${saveCode}; this.runSave = saveSet; this.renumberSessionOrder = renumberSessionOrder; this.recomputeSessionFatigue = recomputeSessionFatigue;`, sandbox);
+  return { run: sandbox.runSave, user, elements, advanced, renumberSessionOrder: sandbox.renumberSessionOrder, recomputeSessionFatigue: sandbox.recomputeSessionFatigue };
 }
 async function mainTest() {
   let release;
@@ -148,6 +150,28 @@ async function mainTest() {
   release(true);
   assert.equal(await first, true);
   assert.equal(h.elements.saveSetBtn.disabled, false);
+  // A saved set hands off to the plan-aware form advance exactly once; a failed save never does.
+  assert.deepEqual(h.advanced, ["Top"]);
+  // New sets take the next number after the day's highest, even when older data left a gap.
+  h.user.logs.push({ id: "gap", date: "2026-09-09", order: 7 });
+  const second = h.run();
+  release(true);
+  assert.equal(await second, true);
+  assert.equal(h.user.logs.at(-1).order, 8);
+  // Renumbering touches one day only and keeps that day's existing order.
+  const days = [
+    { id: "a", date: "2026-09-01", order: 1, lift: "Squat", setType: "Top", e1rm: 200 },
+    { id: "b", date: "2026-09-01", order: 2, lift: "Squat", setType: "Back off", e1rm: 196 },
+    { id: "d", date: "2026-09-02", order: 9, lift: "Squat", setType: "Back off", e1rm: 190 },
+    { id: "c", date: "2026-09-02", order: 4, lift: "Squat", setType: "Top", e1rm: 200 }
+  ];
+  h.renumberSessionOrder(days, "2026-09-02");
+  assert.deepEqual(days.map((row) => `${row.id}${row.order}`), ["a1", "b2", "d2", "c1"]);
+  // Fatigue drop is measured against the top set logged earlier that day, per lift.
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: days }, "2026-09-02");
+  assert.equal(days[3].fatiguePct, null);
+  assert.equal(Math.round(days[2].fatiguePct * 10) / 10, 5);
+  assert.equal(days[1].fatiguePct, undefined);
   const failing = createHarness(() => Promise.reject(new Error("offline")));
   failing.user.logs.push({ id: "existing", date: "2026-09-08", weight: 95 });
   const prior = JSON.stringify(failing.user.logs);
@@ -158,6 +182,6 @@ async function mainTest() {
   invalid.elements.logWeight.value = "-1";
   assert.equal(await invalid.run(), false);
   assert.equal(invalid.user.logs.length, 0);
-  console.log("app UI smoke ok: themes, progress, local dates, labels, history pagination/archives, double-save prevention, rollback, input validation");
+  console.log("app UI smoke ok: themes, progress, local dates, labels, history pagination/archives, double-save prevention, rollback, input validation, per-day set order, fatigue recompute");
 }
 mainTest().catch((error) => { console.error(error); process.exitCode = 1; });
