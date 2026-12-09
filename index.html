@@ -6979,6 +6979,153 @@
       renderMembershipStatus();
     }
 
+    /* ── Saving only what changed ──
+       A save used to replace the account's whole profile / athletes / programs / logs nodes with this
+       browser's copy. A browser holding an older copy (a second device, a tab left open, a phone that was
+       offline) would then silently undo whatever had been written elsewhere in the meantime, and anything
+       this version does not know about was dropped. A save now sends only what was changed in this browser
+       since it last heard from the server, and removes only what was removed here. */
+    const SCOPED_FIELD_SECTIONS = ["profile", "migration"];
+    // Large records that several screens write to (an import, an archive, a generated plan): sent field by field.
+    const SCOPED_FIELDWISE_SECTIONS = ["athletes", "programs"];
+    // Small records: sent whole when anything in them was changed here.
+    const SCOPED_RECORD_SECTIONS = ["logs", "readinessChecks", "coachDecisions", "videoReviews", "videoAnalyses", "aiCoachRequests", "aiCoachSessions"];
+
+    // A value as the Realtime Database keeps it: no null/undefined, no empty containers, lists as index-keyed maps.
+    function toStoredForm(value) {
+      if (value === null || value === undefined) return undefined;
+      if (typeof value === "number" && !Number.isFinite(value)) return undefined;
+      if (typeof value !== "object") return value;
+      const out = {};
+      Object.entries(value).forEach(([key, item]) => {
+        const stored = toStoredForm(item);
+        if (stored !== undefined) out[key] = stored;
+      });
+      return Object.keys(out).length ? out : undefined;
+    }
+
+    // Same text for the same stored value, whatever order its keys were written in.
+    function stableStringify(value) {
+      if (value === undefined) return "";
+      if (value === null || typeof value !== "object") return JSON.stringify(value);
+      return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + stableStringify(value[key])).join(",") + "}";
+    }
+
+    // Timestamps that are refreshed on every save are not a change by themselves.
+    function withoutSaveStamp(section, field, value) {
+      if (section === "athletes" && field === "personalCalibration" && value && typeof value === "object") {
+        const { updatedAt, ...rest } = value;
+        return rest;
+      }
+      return value;
+    }
+
+    // serverData:     this account's data as the server last reported it
+    // clientBaseline: what this browser built from that same data, before anything was changed here
+    // payload:        what this browser holds now
+    // Returns { "section/key[/field]": value | null, ... } for one multi-location update:
+    //   - a record the server does not have is written whole;
+    //   - a record changed here is written (field by field for athletes and programs, whole otherwise,
+    //     keeping any field of the server's copy that this version does not know);
+    //   - a record or field removed here is removed; one this browser never knew of is left alone;
+    //   - everything untouched here is not sent at all.
+    function buildScopedPatch(serverData, clientBaseline, payload) {
+      const server = toStoredForm(serverData) || {};
+      const known = toStoredForm(clientBaseline) || {};
+      const next = toStoredForm(payload) || {};
+      const patch = {};
+      const isRecord = (value) => Boolean(value) && typeof value === "object";
+      const record = (value) => (isRecord(value) ? value : {});
+      const pathSafe = (key) => key !== "" && !/[.#$\[\]\/]/.test(key);
+      const same = (section, field, a, b) => stableStringify(withoutSaveStamp(section, field, a)) === stableStringify(withoutSaveStamp(section, field, b));
+
+      SCOPED_FIELD_SECTIONS.forEach((section) => {
+        if (!isRecord(next[section])) return;
+        const serverRecord = record(server[section]);
+        Object.keys(next[section]).forEach((field) => {
+          if (!same(section, field, next[section][field], serverRecord[field])) patch[`${section}/${field}`] = next[section][field];
+        });
+        Object.keys(record(known[section])).forEach((field) => {
+          if (!(field in next[section]) && field in serverRecord) patch[`${section}/${field}`] = null;
+        });
+      });
+
+      [...SCOPED_FIELDWISE_SECTIONS, ...SCOPED_RECORD_SECTIONS].forEach((section) => {
+        const fieldwise = SCOPED_FIELDWISE_SECTIONS.includes(section);
+        const serverSection = record(server[section]);
+        const knownSection = record(known[section]);
+        const nextSection = record(next[section]);
+        Object.keys(nextSection).forEach((key) => {
+          const nextRecord = nextSection[key];
+          const serverRecord = serverSection[key];
+          if (!(key in serverSection) || !isRecord(nextRecord) || !isRecord(serverRecord)) {
+            // Not on the server yet (or not a record we can take apart): written whole.
+            if (stableStringify(nextRecord) !== stableStringify(serverRecord)) patch[`${section}/${key}`] = nextRecord;
+            return;
+          }
+          // What this browser started from; if it somehow never built this record, the server's copy.
+          const before = isRecord(knownSection[key]) ? knownSection[key] : serverRecord;
+          const changed = Object.keys(nextRecord).filter((field) => !same(section, field, nextRecord[field], before[field]));
+          const removed = Object.keys(before).filter((field) => !(field in nextRecord) && field in serverRecord);
+          // A record whose only difference is its own "updatedAt" stamp was not changed here.
+          if (!removed.length && (!changed.length || (changed.length === 1 && changed[0] === "updatedAt"))) return;
+          if (fieldwise && changed.every(pathSafe)) {
+            changed.forEach((field) => { patch[`${section}/${key}/${field}`] = nextRecord[field]; });
+            removed.forEach((field) => { patch[`${section}/${key}/${field}`] = null; });
+            return;
+          }
+          // The server's copy with this browser's version laid over it: fields unknown to this version survive,
+          // and a record another device deleted in the meantime comes back complete rather than in pieces.
+          const merged = { ...serverRecord, ...nextRecord };
+          removed.forEach((field) => { delete merged[field]; });
+          patch[`${section}/${key}`] = merged;
+        });
+        Object.keys(knownSection).forEach((key) => {
+          if (!(key in nextSection) && key in serverSection) patch[`${section}/${key}`] = null;
+        });
+      });
+      return patch;
+    }
+
+    // The account data after a patch from buildScopedPatch has been written.
+    function applyScopedPatch(data, patch) {
+      const out = toStoredForm(data) || {};
+      Object.entries(patch || {}).forEach(([path, value]) => {
+        const keys = path.split("/");
+        const last = keys.pop();
+        let node = out;
+        const trail = [];
+        keys.forEach((key) => {
+          if (!node[key] || typeof node[key] !== "object") node[key] = {};
+          trail.push([node, key]);
+          node = node[key];
+        });
+        const stored = toStoredForm(value);
+        if (stored === undefined) delete node[last]; else node[last] = stored;
+        // an emptied container does not exist in the database either
+        for (let i = trail.length - 1; i >= 0; i -= 1) {
+          const [parent, key] = trail[i];
+          if (Object.keys(parent[key]).length) break;
+          delete parent[key];
+        }
+      });
+      return out;
+    }
+
+    let scopedServerShadow = null;
+    let scopedClientBaseline = null;
+    let scopedSnapshotSeq = 0;      // counts the account snapshots received, so a save can tell whether one arrived
+
+    // Called whenever the server (or our own acknowledged write) gives us the account's data.
+    // hydratedState is the app state freshly built from that data, before anything in this browser changed it.
+    function rememberScopedServerData(data, hydratedState = null) {
+      scopedSnapshotSeq += 1;
+      scopedServerShadow = toStoredForm(data) || {};
+      scopedClientBaseline = authUser && hydratedState
+        ? toStoredForm(buildScopedDataFromState(hydratedState, authUser.uid, authUser.email || "")) || {}
+        : {};
+    }
+
     function firebasePush(successMessage = "") {
       if (fbSyncing) return Promise.resolve(true);
       if (!authUser || !scopedRef || !isScopedMigrationComplete()) {
@@ -7006,9 +7153,17 @@
         showToast("Blocked a suspicious empty save to protect existing records.", "bad");
         return Promise.resolve(false);
       }
+      // Only what was changed in this browser is sent; see "Saving only what changed" above.
+      const patch = buildScopedPatch(scopedServerShadow ?? scopedDataCache, scopedClientBaseline, scopedPayload);
+      const snapshotsBefore = scopedSnapshotSeq;
       updateSyncStatusText("saving...");
-      return scopedRef.update(scopedPayload).then(() => {
-        scopedDataCache = { ...(scopedDataCache || {}), ...scopedPayload };
+      return scopedRef.update(patch).then(() => {
+        // The value listener reports our own write straight away, along with anything other devices wrote, and
+        // that report is the better copy. Only if none has arrived do we note the write ourselves.
+        if (scopedSnapshotSeq === snapshotsBefore) {
+          scopedServerShadow = applyScopedPatch(scopedServerShadow ?? scopedDataCache, patch);
+          scopedClientBaseline = applyScopedPatch(scopedClientBaseline, patch);
+        }
         lastScopedCounts = counts;
         updateFbStatus("ok", "Saved to Firebase");
         updateSyncStatusText("synced");
@@ -7062,6 +7217,8 @@
       scopedRef = null;
       fbRef = null;
       scopedDataCache = null;
+      scopedServerShadow = null;
+      scopedClientBaseline = null;
       if (!fbDb || !authUser) {
         updateSyncStatusText(legacyDataCache ? "legacy read-only" : "sign in");
         return;
@@ -7073,6 +7230,7 @@
         if (isScopedMigrationComplete(scopedDataCache)) {
           fbSyncing = true;
           state = hydrateStateFromScopedData(scopedDataCache);
+          rememberScopedServerData(scopedDataCache, state);
           fbRef = scopedRef;
           lastScopedCounts = countScopedData(scopedDataCache);
           refreshAll();
@@ -7081,6 +7239,7 @@
           updateSyncStatusText("synced");
         } else {
           fbRef = null;
+          rememberScopedServerData(scopedDataCache, null);
           updateFbStatus("warn", "Signed in; claim legacy data");
           updateSyncStatusText("claim required");
           if (legacyDataCache?.users) {
@@ -7406,6 +7565,8 @@
         entitlementData = null;
         adminData = null;
         scopedDataCache = null;
+        scopedServerShadow = null;
+        scopedClientBaseline = null;
       }
       clearFirebaseLocalCache();
       updateFbStatus("warn", "Not connected");

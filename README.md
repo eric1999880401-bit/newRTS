@@ -95,6 +95,15 @@ App 內的 `Download Program Template` 會產生範本檔。
 
 訓練資料、運動員 profile、generated plan drafts、readiness checks、coach decisions、AI coach packet 紀錄與 video review notes 都儲存在 Firebase Realtime Database。App 不再讀寫瀏覽器 `localStorage` 作為訓練資料來源，未連上 Firebase 時，新增組數、課表或設定不會被持久保存。
 
+### 儲存只送出有變動的部分
+
+每次儲存只把「這台裝置自上次同步以來改過的東西」送到資料庫，不會整包覆寫帳號的選手、課表與紀錄：
+
+- 新增的紀錄整筆寫入；改過的訓練紀錄整筆寫入（保留資料庫裡這個版本不認得的欄位）；選手與課表只寫有變動的欄位。
+- 只刪除在這台裝置上刪掉的紀錄或欄位。這台裝置沒看過的東西（另一台裝置剛寫入的紀錄、新版本加的欄位）不會被動到。
+- 沒改過的紀錄完全不送，所以畫面停在舊資料的裝置（另一支手機、開著沒關的分頁、剛才離線）儲存時，不會把別台裝置寫入的內容蓋掉。
+- 已知限制：兩台裝置幾乎同時改同一筆訓練紀錄，後儲存的那台整筆為準；同時改同一位選手的同一個欄位（例如封存週期清單），後儲存的為準。
+
 ## Firebase 同步
 
 App 會自動使用內建的預設 Firebase Realtime Database。`Setup` 頁面也可貼上自訂 Firebase config，至少需要：
@@ -138,11 +147,13 @@ node tests/rts-engine-smoke.js
 node tests/program-flow-smoke.js
 node tests/app-ui-smoke.js
 node tests/video-analysis-engine-smoke.js
+node tests/save-patch-smoke.js
 ```
 
 - `rts-engine-smoke.js`：RPE/e1RM、四捨五入、8 週 RTS v2 plan generation、pivot week、protocol selection、stress index、TTP/response profile、readiness downshift 與疼痛紅旗規則。
 - `program-flow-smoke.js`：匯入欄位對應、RPE 上限停止規則、「下一組」流程、副項不計入比賽 e1RM、續練、當日提示與輔助動作的區分、課表備份來回不掉欄位。
 - `app-ui-smoke.js`：主題、進度、日期、紀錄中心、重複儲存防護、組序重排與疲勞重算。
+- `save-patch-smoke.js`：儲存只送出有變動的部分；另有隨機測試比對「單一裝置時結果與整包覆寫相同」與「另一台裝置先寫入時不會被蓋掉」。
 - `tests/functions-ai-video-smoke.js` 需要先在 `functions/` 執行 `npm ci`。
 
 ## 目前狀態
