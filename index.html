@@ -14460,26 +14460,37 @@
         .forEach((row, index) => { row.order = index + 1; });
     }
 
-    // Recomputes each non-top set's fatigue drop against the top set logged before it that day.
-    function recomputeSessionFatigue(user, date) {
+    // Re-measures each non-top set's fatigue drop against that day's top set of the same lift, the way it
+    // was measured when the set was saved. A stored value is only ever replaced by a re-measured one, never
+    // erased: a day whose top set is gone, or whose sets were numbered by an older version (which could list
+    // the top after the sets measured against it), keeps what it had.
+    //   resetIds    - the set the lifter has just edited: if it is now a top set it becomes its own reference;
+    //                 with no top set on its day it keeps measuring against the reference it was saved with.
+    //   detachedIds - an edited set that moved to another day or lift: its old reference no longer applies.
+    function recomputeSessionFatigue(user, date, { resetIds = [], detachedIds = [] } = {}) {
       if (user.backoffBase !== "latestTop") return;
-      const latestTop = {};
-      user.logs
-        .filter((row) => row.date === date)
-        .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
-        .forEach((row) => {
-          if (row.setType === "Top") {
-            latestTop[row.lift] = row;
-            row.referenceTopE1RM = null;
-            row.fatiguePct = null;
-            return;
-          }
-          const top = latestTop[row.lift];
-          const topE1rm = Number(top?.e1rm);
-          const e1rm = Number(row.e1rm);
-          row.referenceTopE1RM = topE1rm > 0 ? topE1rm : null;
-          row.fatiguePct = topE1rm > 0 && e1rm > 0 ? ((topE1rm - e1rm) / topE1rm) * 100 : null;
-        });
+      const rows = user.logs.filter((row) => row.date === date);
+      const order = (row) => Number(row.order) || 0;
+      rows.forEach((row) => {
+        const reset = resetIds.includes(row.id);
+        if (detachedIds.includes(row.id) || (reset && row.setType === "Top")) {
+          row.referenceTopE1RM = null;
+          row.fatiguePct = null;
+        }
+        if (row.setType === "Top") return;
+        const tops = rows
+          .filter((top) => top.setType === "Top" && top.lift === row.lift)
+          .sort((a, b) => order(a) - order(b));
+        const before = tops.filter((top) => order(top) < order(row));
+        const stored = Number(row.referenceTopE1RM);
+        const top = before.length ? before[before.length - 1] : (tops.length === 1 && stored > 0 ? tops[0] : null);
+        const reference = Number(top?.e1rm) > 0 ? Number(top.e1rm) : (reset && stored > 0 ? stored : 0);
+        const e1rm = Number(row.e1rm);
+        if (reference > 0 && e1rm > 0) {
+          row.referenceTopE1RM = reference;
+          row.fatiguePct = ((reference - e1rm) / reference) * 100;
+        }
+      });
     }
 
     function deleteLog(id) {
@@ -14542,6 +14553,7 @@
       const varSel = document.getElementById('editLogVariation').value;
       const variation = varSel !== 'Other' ? varSel : (document.getElementById('editLogVariationOther').value.trim() || 'Other');
       const previousDate = user.logs[idx].date;
+      const previousLift = user.logs[idx].lift;
       const nextDate = document.getElementById('editLogDate').value || previousDate;
 
       user.logs[idx] = {
@@ -14567,7 +14579,8 @@
         renumberSessionOrder(user.logs, previousDate);
         recomputeSessionFatigue(user, previousDate);
       }
-      recomputeSessionFatigue(user, nextDate);
+      const detached = nextDate !== previousDate || user.logs[idx].lift !== previousLift;
+      recomputeSessionFatigue(user, nextDate, { resetIds: [editingLogId], detachedIds: detached ? [editingLogId] : [] });
 
       closeEditModal();
       saveState();
