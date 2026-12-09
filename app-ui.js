@@ -5,6 +5,12 @@
     Squat: "深蹲", Bench: "臥推", Deadlift: "硬舉", "Comp Squat": "比賽式深蹲",
     "Comp Bench": "比賽式臥推", "Competition Deadlift": "比賽式硬舉", "Sumo Deadlift": "相撲硬舉",
     "Paused Bench": "停頓臥推", "2ct Paused Bench": "兩秒停頓臥推", "2ct Pause Squat": "兩秒停頓深蹲",
+    // Top-single + weak-point variation programs (competition lift plus a positional variation).
+    "Competition Squat": "比賽式深蹲", "Competition Bench": "比賽式臥推", "Competition Paused Bench": "比賽式停胸臥推",
+    "Competition Sumo Deadlift": "比賽式相撲硬舉", "Paused Sumo Deadlift": "離地停頓相撲硬舉",
+    "Halting Sumo Deadlift": "相撲硬舉拉至膝下", "Low Block Sumo Deadlift": "低墊相撲硬舉",
+    "2-count Pause Squat": "底部停兩秒深蹲", "Low Pin Squat": "低架停頓深蹲", "Anderson Squat": "向上深蹲（架上起）",
+    "Ascending Pause Bench Press": "上推停頓臥推", "Low Pin Bench Press": "低位架上臥推", "Low Board Bench Press": "薄墊臥推",
     "Warm up": "暖身", Top: "頂組", "Back off": "退階", Secondary: "副項",
     Deload: "降載", Accessory: "輔助", Other: "其他", Competition: "比賽式",
     Paused: "停頓", Tempo: "節奏", "Close Grip": "窄握", Deficit: "墊高",
@@ -155,7 +161,7 @@
       skip.href = `#${activePage.id}`;
       skip.textContent = zh ? "跳至主要內容" : "Skip to content";
     }
-    document.querySelectorAll("#logLift option, #logSetType option, #logVariation option, #videoLift option, #videoSetType option, #videoSpeed option").forEach((option) => {
+    document.querySelectorAll("#logLift option, #logSetType option, #logVariation option, #editLogLift option, #editLogSetType option, #editLogVariation option, #videoLift option, #videoSetType option, #videoSpeed option").forEach((option) => {
       const value = option.value;
       option.value = value;
       option.textContent = trainingLabel(value, lang);
@@ -233,6 +239,11 @@
     current.className = "current-program-entry";
     current.innerHTML = '<div><h2 id="plannerCurrentTitle"></h2><p id="plannerCurrentDescription"></p></div><button id="plannerCurrentButton" type="button"></button>';
     byId("page-planner").prepend(current);
+    // Filled by renderProgramOverview() in index.html: the active program, week by week.
+    const overview = document.createElement("div");
+    overview.id = "plannerProgramOverview";
+    overview.className = "program-overview";
+    current.after(overview);
     byId("plannerCurrentButton").addEventListener("click", () => root.openTodayPlanSheet());
     byId("onboardGenerateBtn").addEventListener("click", () => { builderDrawer.open = true; });
     document.querySelectorAll(".modal-backdrop").forEach((modal) => {

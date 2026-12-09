@@ -126,15 +126,17 @@ function createHarness(save) {
   const elements = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { value }]));
   for (const id of ["saveSetBtn", "sheetSaveSetBtn"]) elements[id] = { disabled: false, setAttribute() {}, removeAttribute() {} };
   const user = { logs: [] };
+  const advanced = [];
   const sandbox = {
     document: { getElementById: (id) => elements[id] }, crypto: require("node:crypto").webcrypto,
     canWriteFirebase: () => true, getActiveUser: () => user, currentLanguage: () => "zh", getVariationValue: () => "Competition",
     computeCurrentMetrics: () => ({ pct: .8, e1rm: 125, targetReps: 5, targetRpe: 6, suggestedWeight: 95, fatiguePct: null }),
+    getSetSavedMessage: () => "saved", advanceLogFormAfterSave(setType) { advanced.push(setType); },
     saveState: save, showToast() {}, refreshAll() {}, renderUserTabs() {}, renderMetrics() {}, renderSessionLog() {}, renderHistory() {}, renderTodayCommandCenter() {}, console: { error() {} }
   };
   vm.createContext(sandbox);
-  vm.runInContext(`let setSaveInFlight = false; ${saveCode}; this.runSave = saveSet;`, sandbox);
-  return { run: sandbox.runSave, user, elements };
+  vm.runInContext(`let setSaveInFlight = false; ${saveCode}; this.runSave = saveSet; this.renumberSessionOrder = renumberSessionOrder; this.recomputeSessionFatigue = recomputeSessionFatigue;`, sandbox);
+  return { run: sandbox.runSave, user, elements, advanced, renumberSessionOrder: sandbox.renumberSessionOrder, recomputeSessionFatigue: sandbox.recomputeSessionFatigue };
 }
 async function mainTest() {
   let release;
@@ -148,6 +150,87 @@ async function mainTest() {
   release(true);
   assert.equal(await first, true);
   assert.equal(h.elements.saveSetBtn.disabled, false);
+  // A saved set hands off to the plan-aware form advance exactly once; a failed save never does.
+  assert.deepEqual(h.advanced, ["Top"]);
+  // New sets take the next number after the day's highest, even when older data left a gap.
+  h.user.logs.push({ id: "gap", date: "2026-09-09", order: 7 });
+  const second = h.run();
+  release(true);
+  assert.equal(await second, true);
+  assert.equal(h.user.logs.at(-1).order, 8);
+  // Renumbering touches one day only and keeps that day's existing order.
+  const days = [
+    { id: "a", date: "2026-09-01", order: 1, lift: "Squat", setType: "Top", e1rm: 200 },
+    { id: "b", date: "2026-09-01", order: 2, lift: "Squat", setType: "Back off", e1rm: 196 },
+    { id: "d", date: "2026-09-02", order: 9, lift: "Squat", setType: "Back off", e1rm: 190 },
+    { id: "c", date: "2026-09-02", order: 4, lift: "Squat", setType: "Top", e1rm: 200 }
+  ];
+  h.renumberSessionOrder(days, "2026-09-02");
+  assert.deepEqual(days.map((row) => `${row.id}${row.order}`), ["a1", "b2", "d2", "c1"]);
+  // Fatigue drop is measured against the top set logged earlier that day, per lift.
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: days }, "2026-09-02");
+  assert.equal(Math.round(days[2].fatiguePct * 10) / 10, 5);
+  assert.equal(days[2].referenceTopE1RM, 200);
+  assert.equal(days[3].fatiguePct, undefined);   // the top set itself is left alone
+  assert.equal(days[1].fatiguePct, undefined);   // another day is never touched
+  // Re-measuring never erases a stored value. Older versions could number a day's only top set after the
+  // sets measured against it, and a top set may have been deleted since.
+  const legacy = [
+    { id: "w", date: "2026-08-01", order: 2, lift: "Squat", setType: "Warm up", e1rm: 120 },
+    { id: "b1", date: "2026-08-01", order: 3, lift: "Squat", setType: "Back off", e1rm: 196, referenceTopE1RM: 200, fatiguePct: 2 },
+    { id: "b2", date: "2026-08-01", order: 5, lift: "Squat", setType: "Back off", e1rm: 194, referenceTopE1RM: 200, fatiguePct: 3 },
+    { id: "t", date: "2026-08-01", order: 9, lift: "Squat", setType: "Top", e1rm: 205 },
+    { id: "p", date: "2026-08-01", order: 4, lift: "Deadlift", setType: "Secondary", e1rm: 180, referenceTopE1RM: 230, fatiguePct: 21.7 },
+    { id: "g1", date: "2026-08-02", order: 1, lift: "Bench", setType: "Back off", e1rm: 98, referenceTopE1RM: 100, fatiguePct: 2 }
+  ];
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: legacy }, "2026-08-01");
+  // the day's only squat top is still the reference for sets that had one, although it is numbered last
+  assert.equal(legacy[1].referenceTopE1RM, 205);
+  assert.equal(Math.round(legacy[1].fatiguePct * 100) / 100, 4.39);
+  assert.equal(legacy[2].referenceTopE1RM, 205);
+  // a warm-up logged before the top never had a reference and does not gain one
+  assert.equal(legacy[0].referenceTopE1RM, undefined);
+  assert.equal(legacy[0].fatiguePct, undefined);
+  // no deadlift top that day: the stored values stay exactly as they were
+  assert.deepEqual([legacy[4].referenceTopE1RM, legacy[4].fatiguePct], [230, 21.7]);
+  // a day whose top set is gone keeps what it had
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: legacy }, "2026-08-02");
+  assert.deepEqual([legacy[5].referenceTopE1RM, legacy[5].fatiguePct], [100, 2]);
+  // The set that was just edited. Turned into a top set, it becomes its own reference.
+  legacy[5].setType = "Top";
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: legacy }, "2026-08-02", { resetIds: ["g1"] });
+  assert.deepEqual([legacy[5].referenceTopE1RM, legacy[5].fatiguePct], [null, null]);
+  // Edited on a day with no top set of that lift, it keeps measuring against the reference it was saved with.
+  legacy[4].e1rm = 184;
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: legacy }, "2026-08-01", { resetIds: ["p"] });
+  assert.deepEqual([legacy[4].referenceTopE1RM, Math.round(legacy[4].fatiguePct * 10) / 10], [230, 20]);
+  // Moved to another day (or lift), the old reference no longer applies; a top set there takes over if there is one.
+  legacy[4].date = "2026-08-03";
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: legacy }, "2026-08-03", { resetIds: ["p"], detachedIds: ["p"] });
+  assert.deepEqual([legacy[4].referenceTopE1RM, legacy[4].fatiguePct], [null, null]);
+  legacy.push({ id: "t3", date: "2026-08-03", order: 1, lift: "Deadlift", setType: "Top", e1rm: 225 });
+  legacy[4].order = 2;
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: legacy }, "2026-08-03", { resetIds: ["p"], detachedIds: ["p"] });
+  assert.deepEqual([legacy[4].referenceTopE1RM, Math.round(legacy[4].fatiguePct * 100) / 100], [225, 18.22]);
+  // With two top sets, a later set follows the top logged before it; once that top is deleted, the earlier one.
+  const twoTops = [
+    { id: "t1", date: "2026-08-05", order: 1, lift: "Squat", setType: "Top", e1rm: 200 },
+    { id: "t2", date: "2026-08-05", order: 2, lift: "Squat", setType: "Top", e1rm: 210 },
+    { id: "b", date: "2026-08-05", order: 3, lift: "Squat", setType: "Back off", e1rm: 189, referenceTopE1RM: 210, fatiguePct: 10 }
+  ];
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: twoTops }, "2026-08-05");
+  assert.equal(twoTops[2].referenceTopE1RM, 210);
+  twoTops.splice(1, 1);
+  h.recomputeSessionFatigue({ backoffBase: "latestTop", logs: twoTops }, "2026-08-05");
+  assert.equal(twoTops[1].referenceTopE1RM, 200);
+  assert.equal(Math.round(twoTops[1].fatiguePct * 10) / 10, 5.5);
+  // Athletes not using the "latest top" base are left alone entirely.
+  const otherBase = [
+    { id: "x", date: "2026-08-06", order: 2, lift: "Squat", setType: "Back off", e1rm: 190, referenceTopE1RM: 200, fatiguePct: 5 },
+    { id: "y", date: "2026-08-06", order: 1, lift: "Squat", setType: "Top", e1rm: 250 }
+  ];
+  h.recomputeSessionFatigue({ backoffBase: "bestRecent", logs: otherBase }, "2026-08-06");
+  assert.equal(otherBase[0].referenceTopE1RM, 200);
   const failing = createHarness(() => Promise.reject(new Error("offline")));
   failing.user.logs.push({ id: "existing", date: "2026-09-08", weight: 95 });
   const prior = JSON.stringify(failing.user.logs);
@@ -158,6 +241,6 @@ async function mainTest() {
   invalid.elements.logWeight.value = "-1";
   assert.equal(await invalid.run(), false);
   assert.equal(invalid.user.logs.length, 0);
-  console.log("app UI smoke ok: themes, progress, local dates, labels, history pagination/archives, double-save prevention, rollback, input validation");
+  console.log("app UI smoke ok: themes, progress, local dates, labels, history pagination/archives, double-save prevention, rollback, input validation, per-day set order, fatigue recompute that never erases stored values");
 }
 mainTest().catch((error) => { console.error(error); process.exitCode = 1; });
